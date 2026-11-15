@@ -1,0 +1,86 @@
+# LineageAI
+
+LineageAI gives an Unreal Engine game a village of NPCs with families, a shared history, a daily life and an inner voice.
+- **Generated families:** every NPC is generated with parents, a spouse, children, traits and a life story.
+- **Lives that go on:** NPCs age on their birthdays, marry, have children and die while the game runs.
+- **Free conversation:** the player can talk with any of them in free text, and they remember those conversations.
+
+The dialogue runs on a local language model through **llama.cpp**, embedded in the plugin. You need no server, no internet connection and no per-token cost. The plugin is tuned for **Gemma 4** models and also runs other GGUF chat models.
+
+## What NPCs can do
+
+- **Talk in character.** Each NPC knows:
+  - its own name, age, occupation and traits;
+  - its family and the world it lives in;
+  - the real places of your level;
+  - what it did today and yesterday.
+- **Remember.** Conversations are saved as memories, and day digests and life events stay as well.
+  - **What is kept:** conversations become first-person memories; daily events become day digests at midnight; life events stay for good.
+  - **How NPCs look things up:** by person ("your sister's husband"), by time ("last week") or by meaning (EmbeddingGemma). They then answer from what they found instead of making it up.
+  - **Forgetting:** NPCs forget a stranger they met once, but remember a friend for years.
+- **Keep secrets.** Memories can be shareable, private or secret.
+  - A secret is only revealed once a world flag allows it.
+  - Quest knowledge is only given to the NPCs who should have it.
+  - When a locked topic comes up, the NPC steers away from it naturally.
+- **Give directions.** NPCs know the places listed in the world data asset. They measure the distance from where they stand with your level's location markers, and they don't invent roads or landmarks.
+- **Live their lives.** At every in-game midnight the simulation rolls deaths, marriages and births from yearly rates. Each one happens at its own minute of the day, the families hear about it, and Blueprint events let your game react.
+- **Choose where to go.** A behaviour tree task asks the model where an NPC goes next, based on its character, the time of day and where it has recently been.
+
+## Requirements
+
+- Unreal Engine 5.8, Windows 64-bit.
+- A GPU with about 8 GB of free VRAM for Gemma 4 12B. NVIDIA cards use CUDA and other cards use Vulkan. A light model for smaller GPUs and a CPU fallback are supported.
+- About 7 GB of disk space for the models, which you download yourself (see Quick start).
+- Visual Studio 2022 to package a game (the plugin contains C++ code).
+
+## Quick start
+
+1. **Install** LineageAI from Fab to the engine (Epic Games Launcher → Fab library → Install to Engine), enable it in **Edit → Plugins** and restart the editor.
+2. **Download the models** and put them in `<Project>/Saved/LineageAI/Models/`:
+   - `gemma-4-12b-it-IQ4_XS.gguf` from [unsloth/gemma-4-12b-it-GGUF](https://huggingface.co/unsloth/gemma-4-12b-it-GGUF) (dialogue, 6.4 GB);
+   - `embeddinggemma-300M-Q8_0.gguf` from [ggml-org/embeddinggemma-300M-GGUF](https://huggingface.co/ggml-org/embeddinggemma-300M-GGUF) (finding memories, 334 MB);
+   - optional, for weaker machines: `gemma-4-E4B-it-Q4_0.gguf` from [unsloth/gemma-4-E4B-it-GGUF](https://huggingface.co/unsloth/gemma-4-E4B-it-GGUF).
+3. **Set the model:** in **Project Settings → Plugins → LineageAI Settings → Model**, set **Chat Model** to `gemma-4-12b-it-IQ4_XS.gguf`.
+4. **Play the example:** in the Content Browser, tick **Settings → Show Plugin Content**. Then open **LineageAI Content → Example → Maps → L_LineageExample** and press Play. Create a village, walk up to someone and press **E** to talk.
+5. **Build your own world:**
+   - create a **LineageAI World Data Asset** with your places and name and trait tables;
+   - place **Lineage Location Actors** in your level;
+   - give your NPCs a **LineageAI Character Component**;
+   - start the world with **Start New Simulation And Wait**.
+
+   The example shows each step.
+
+The [User Guide](UserGuide.md) explains every system and lists the whole Blueprint API. Every node and setting has a tooltip.
+
+## Modules
+
+| Module | Contents |
+|---|---|
+| `LineageAICore` | Character data, traits, the calendar, the world data asset, knowledge assets, settings. |
+| `LineageAIDatabase` | SQLite saves: characters, memories, the memory archive, embeddings. |
+| `LineageAILLM` | The embedded llama.cpp backend, conversations, recall and summaries. |
+| `LineageAI` | Population and daily simulation, memory and recall, character component, behaviour tree tasks, the "And Wait" nodes. |
+| `LineageAIUI` | A database browser widget for the population. |
+
+## Support
+
+Documentation: https://github.com/TychoPilot/LineageAI-Docs
+
+Questions and bug reports: open an issue at https://github.com/TychoPilot/LineageAI-Docs/issues. Please include:
+- the Output Log (`Saved/Logs/<Project>.log`);
+- the model file name;
+- your GPU.
+
+## Licenses
+
+The plugin includes:
+- llama.cpp and ggml (MIT);
+- SQLite (public domain);
+- the NVIDIA CUDA runtime libraries (CUDA EULA);
+- the Microsoft LLVM OpenMP runtime (Visual Studio redistributable).
+
+The models are not included:
+- Gemma 4 models are licensed under Apache 2.0.
+- EmbeddingGemma is covered by the Gemma Terms of Use.
+
+See [ThirdPartyNotices.md](ThirdPartyNotices.md) and the User Guide's section *Shipping a game*.
