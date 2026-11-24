@@ -5,7 +5,7 @@ LineageAI includes or loads the following third-party software. Each one stays u
 ## Included with the plugin
 
 ### llama.cpp and ggml
-- **Files:** `Source/ThirdParty/LlamaCpp/Include/*.h`, and in `Source/ThirdParty/LlamaCpp/Bin/`: `llama.dll`, `llama-common.dll`, `ggml*.dll`.
+- **Files:** `Source/ThirdParty/LlamaCpp/Include/*.h`, and in `Source/ThirdParty/LlamaCpp/Bin/`: `llama.dll`, `ggml*.dll`.
 - **Source:** https://github.com/ggml-org/llama.cpp (Windows x64 build of July 2026).
 - **License:** MIT, also in `Source/ThirdParty/LlamaCpp/LICENSE_llama_cpp.txt`.
 
@@ -62,4 +62,4 @@ If you ship a game with these models, you must follow their licenses:
 - **Gemma 4 (Apache 2.0):** include the license text with the game.
 - **EmbeddingGemma (Gemma Terms of Use):** pass the use restrictions on to your players, and include the notice "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms".
 
-The plugin also works with other GGUF chat models that llama.cpp supports (Gemma 3, Llama 3, ChatML models). Each model has its own license.
+The plugin needs a Gemma 4 chat model (GGUF). Fine-tuned Gemma 4 models have their own licenses.

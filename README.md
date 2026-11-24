@@ -5,7 +5,7 @@ LineageAI gives an Unreal Engine game a village of NPCs with families, a shared 
 - **Lives that go on:** NPCs age on their birthdays, marry, have children and die while the game runs.
 - **Free conversation:** the player can talk with any of them in free text, and they remember those conversations.
 
-The dialogue runs on a local language model through **llama.cpp**, embedded in the plugin. You need no server, no internet connection and no per-token cost. The plugin is tuned for **Gemma 4** models and also runs other GGUF chat models.
+The dialogue runs on a local language model through **llama.cpp**, embedded in the plugin. You need no server, no internet connection and no per-token cost. It runs **Gemma 4** models (E2B, E4B, 12B and their fine-tunes as GGUF); its prompts are made for them.
 
 ## What NPCs can do
 

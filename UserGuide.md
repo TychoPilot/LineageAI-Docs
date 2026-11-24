@@ -30,7 +30,7 @@ All functions named here are Blueprint nodes; in the node menu they are under **
    | Gemma 4 E4B instruct (optional) | Light model for weaker machines | `gemma-4-E4B-it-Q4_0.gguf` | 4.8 GB | [unsloth/gemma-4-E4B-it-GGUF](https://huggingface.co/unsloth/gemma-4-E4B-it-GGUF) | Apache 2.0 |
    | EmbeddingGemma 300M | Finding memories by meaning | `embeddinggemma-300M-Q8_0.gguf` | 334 MB | [ggml-org/embeddinggemma-300M-GGUF](https://huggingface.co/ggml-org/embeddinggemma-300M-GGUF) | [Gemma Terms of Use](https://ai.google.dev/gemma/terms) |
 
-   - **Chat model:** the plugin is tested with the 12B IQ4_XS file (about 7 GB of VRAM with an 8192-token context). Gemma 3, Llama 3 and ChatML models also work, but the prompts are tuned for Gemma 4.
+   - **Chat model:** the plugin is tested with the 12B IQ4_XS file (about 7 GB of VRAM with an 8192-token context). Only Gemma 4 models work (E2B, E4B, 12B and their fine-tunes): the prompts are made for them. Another model does not load, and **Get Model Error** says why.
    - **Light chat model:** for players whose GPU cannot hold the chat model (see *Which model loads* below).
 3. Put the files in `<Project>/Saved/LineageAI/Models/`. A full path also works if you keep them elsewhere.
 4. Open **Project Settings → Plugins → LineageAI Settings → Model**:
@@ -55,9 +55,15 @@ Call **Start Backend** on the LLM subsystem once, for example in your Game Insta
 The settings under **Model** fit most machines as they are:
 - **Context Size** 8192;
 - **GPU Layer Count** -1, which puts as many layers on the GPU as fit;
-- **VRAM Safety Margin** 768 MB, which is left free for the game.
+- **VRAM Safety Margin** 1536 MB, which is left free for the game. The game's textures and effects keep growing after the model has loaded; raise it if your game has heavy graphics.
 
 Expert options (backend, threads, flash attention, KV cache type) are under **Advanced**.
+
+**Letting players choose** (for example a "run the AI on the CPU" option):
+- Call **Set GPU Layer Count**, **Set Thread Count** or **Set Context Size**, then **Save Settings**. The change applies at the next **Start Backend**.
+- A packaged game keeps the player's choice in `Saved/Config/Windows/GameUserSettings.ini` (section `LineageAI.PlayerSettings`) and applies it at every start; the log shows "Player settings applied".
+- Only values that differ from your project's settings are stored, so a game update with new project settings still reaches players who never changed them.
+- In the editor, **Save Settings** stores nothing: a change lasts until the editor closes, and **Project Settings** stay as they are.
 
 ### GPU, hybrid and CPU
 **Get Model Placement** (LLM subsystem) tells you where the model ended up. The game can show it to the player or adapt to it.
@@ -67,6 +73,8 @@ Expert options (backend, threads, flash attention, KV cache type) are under **Ad
 | **Gpu** | The whole model fits in free VRAM | Replies start within about a second. |
 | **Hybrid** | Only part of the model fits; the rest runs on the CPU | Prompts are still read quickly. Replies are written at CPU speed for the CPU's share of the layers, so every layer that fits on the GPU helps. Keep **GPU Layer Count** at -1, which uses as many layers as fit. |
 | **Cpu** | No usable GPU, or GPU Layer Count 0 | Slow with a 12B model (about 33 s per reply); set a **Light Chat Model** for these players. |
+
+An **integrated GPU** (the graphics built into the processor) shares the system memory and is usually slower than the CPU: on a Ryzen desktop, the light model wrote 7 tokens per second there and 17 on the CPU. With **GPU Backend** on Auto, the plugin skips an integrated GPU and runs on the CPU. With **GPU Backend** set to Vulkan, it uses the integrated GPU, with the **Light Chat Model**.
 
 When the model runs on the CPU, in whole or in part, the plugin saves CPU time in two ways:
 - conversations read prompts with every core;
@@ -79,7 +87,8 @@ Before each reply the model decides whether the line needs a memory lookup, on e
 
 ### Which model loads
 With a **Light Chat Model** set, the plugin loads it instead of the **Chat Model** when:
-- the Chat Model would not fit entirely in free VRAM; or
+- the Chat Model would not fit entirely in free VRAM;
+- the GPU is integrated; or
 - the model runs on the CPU only.
 
 The light model's own fit then decides its placement. If the light model's file is missing, the Chat Model loads and the log shows a warning. A **GPU Layer Count** above 0 always loads the Chat Model.
@@ -88,7 +97,7 @@ The light model's own fit then decides its placement. If the light model's file 
 |---|---|---|
 | GPU with 12 GB VRAM or more | 12B, Gpu | 12B, Gpu |
 | GPU with 8 GB VRAM | E4B, Gpu (Hybrid if the game itself uses a lot of VRAM) | 12B, Hybrid: replies take a few seconds; needs 32 GB RAM |
-| No usable GPU | E4B, Cpu: about 6 s per reply | 12B, Cpu: about 33 s per reply |
+| No usable GPU, or only an integrated one | E4B, Cpu: about 6 s per reply | 12B, Cpu: about 33 s per reply |
 
 The light model finds fewer of the NPC's memories than the 12B, especially for vague questions. **Get Active Chat Model** and **Is Using Light Chat Model** (LLM subsystem) tell you which model loaded.
 
@@ -149,7 +158,7 @@ Every function, event and variable also has a tooltip and a category.
 - the resolution scale;
 - the window mode;
 - an FPS counter;
-- the AI model: **Auto** (as many layers on the GPU as fit) or **CPU only** (frees video memory for the graphics, but replies are much slower; set a Light Chat Model for such players). It shows where the model runs now (**Get Model Placement Text**) and applies at the next start (**Set GPU Layer Count** 0 or -1, then **Save Settings**). In the editor this is saved in your project's settings too, so switch back to Auto after trying it.
+- the AI model: **Auto** (as many layers on the GPU as fit) or **CPU only** (frees video memory for the graphics, but replies are much slower; set a Light Chat Model for such players). It shows where the model runs now (**Get Model Placement Text**) and applies at the next start (**Set GPU Layer Count** 0 or -1, then **Save Settings**). A packaged game keeps the choice for the player (see *Starting the model*). In the editor it lasts until the editor closes, and your Project Settings stay as they are.
 
 They are stored in the player's `GameUserSettings.ini` and apply at once. Lower settings also leave more video memory for the model. It decides between GPU and CPU when it loads, so restart the game after lowering the quality.
 
@@ -212,10 +221,15 @@ These report through the event **On Async Operation Finished** (job type, succes
 
 The operations run in the background, one after another. While **Is Busy** is true, don't change characters.
 
+**If the game closes during an operation:**
+- **During a new world's history:** the history stops, and the save holds only part of a world. It is marked as unfinished: loading it fails with a message that says so ("…was never finished…"), and the file is deleted. Start a new world then. The example game mode shows the start screen again with this message (`ReturnToStartScreen`); handle a failed load the same way in your game.
+- **During a time skip:** the skip stops, and the save keeps the state from before it.
+- **During a load or save:** the game finishes the database work first (usually well under a second, a few seconds for very large worlds).
+- **While the model loads:** the load stops, and the game closes normally.
+
 A save is one SQLite file in `Saved/LineageAI/DB/`. For a load menu:
 - **Get Save Files** lists the saves;
-- **Delete Save File** removes one;
-- **Load World Time** (Advanced) reads a save's date.
+- **Delete Save File** removes one.
 
 After each world creation and time skip, the Output Log shows how long it took, for example `[Simulation] 50 year(s) simulated in 2.1 s, saved in 0.8 s: 10213 living, 2950 died.`
 
@@ -448,19 +462,19 @@ Every node is in the node menu under **LineageAI**, grouped as below. Nodes unde
 |---|---|
 | Simulation | Start New Simulation And Wait, Load Simulation And Wait, Save Simulation And Wait, Advance Time And Wait, Start New Simulation (Overrides), Start New Simulation (Full Settings), Load / Save Simulation Async, Advance Time Async, Apply Simulation Modifier, Get Simulation Settings, Is Busy |
 | Time | Advance Clock, Get Current Date, Get Timestamp, Get Current Time Context, Register Time Provider, Get Day Number, Get Date From Day Number, Format Date, World Year / Month / Day / Hour / Minute |
-| Characters | Get Character, Get Character Profile, Get Player Acquaintance, Add Character, Update Character, Birth Child, Kill Character, Marry Characters, Divorce Character, Find Siblings, Add Sibling, Set / Get Character Custom Data, Set / Get Character Occupation, Create Character, Get Character Full Name, the "(Data Only)" setters, Validate Character; component: Get / Update Character Data |
-| Characters · Queries | Get Random Alive Character IDs, Find Characters By Criteria, Find (All) Characters With Trait(s), Get Character Count, Get Population Stats, Get Population Summary |
+| Characters | Get Character, Get Character Profile, Get Player Acquaintance, Add Character, Update Character, Birth Child, Kill Character, Marry Characters, Divorce Character, Find Siblings, Add Sibling, Set / Get Character Custom Data, Set / Get Character Occupation, Create Character, Get Character Full Name; component: Get / Update Character Data. To change single fields of a character struct, use the engine's **Set Members in CharacterData** node. |
+| Characters · Queries | Get Random Alive Character IDs, Find Characters By Criteria, Find Characters With Traits, Get Character Count, Get Population Stats, Get Population Summary |
 | Memory | Add Life Event, Add Daily Event, Add Conversation Summary, Record Place Visit, Get Day Digest, Request Daily Event, Request Major Life Event, Request Daily Event And Wait, Request Major Life Event And Wait, Add Memory, Remove Memory |
 | Knowledge | Set / Clear / Has World Flag, Get World Flags, Grant / Revoke Knowledge |
 | Dialogue | Prepare Conversation, Request Chat With Character, Archive And Clear Conversation, Get / Clear Conversation History, Is In Conversation, Request Character Chat |
 | Model | Start Backend, Stop Backend, Get Model State, Get Model Error, Get Model Placement, Get Model Placement Text, Get Active Chat Model, Is Using Light Chat Model, Is Generating Tokens |
 | Settings | Get LineageAI Settings, Get / Set Context Size, GPU Layer Count, Thread Count, Save Settings, Get Max System Threads |
-| Saves | Get Save Files, Delete Save File, Get Database File Path, Active Save Name |
+| Saves | Get Save Files, Delete Save File, Active Save Name |
 | World | Set / Get World Data Asset, Get Available Location Options, Get Available Occupations |
 | Locations | Get Markers By Category, Find Marker By ID, Resolve Location, Rebuild Index; location actor: Get Location Display Name / ID / Category; component: Get / Set Current Location Name, Get / Set Current Destination Name, Initialize Spawn Location |
 | Events | On Async Operation Finished, On Character Died, On Character Born, On Characters Married, On Memory Shared, On Memory Withheld, On Knowledge Surfaced, On Knowledge Deflected, On Backend State Changed, On Token Generation State Changed |
-| Debug | Character To Debug String, Character To JSON, Get Population Stats As Debug String, Generate System Prompt, Get KV Cache Usage, Get Active World Data Asset |
-| Advanced | Unload Simulation, Clear Population, Remove Character, Update Simulation Settings, Assign Starting Traits, Open / Close Database, Get Character From Database, Add Or Update Character In Database, Delete Character From Database, Get All Characters From Database, Find Characters By Criteria (paged), Save / Load Simulation Settings, Save / Load World Time, Sync Traits From Data Table, Get Traits For Character, Get Trait ID By Display Name |
+| Debug | Get KV Cache Usage, Get Active World Data Asset |
+| Advanced | Unload Simulation, Clear Population, Remove Character, Update Simulation Settings, Assign Starting Traits (random starting traits for a character you create), Get Character From Database |
 
 ---
 
@@ -510,6 +524,8 @@ This is not legal advice; read the licences for your case.
 | The example map is not in the Content Browser | Tick **Show Plugin Content** in the Content Browser's **Settings**. |
 | The first start after installing takes up to a minute | Antivirus software (for example Microsoft Defender) checks the plugin's DLLs the first time they load. The log then says `Loading the llama.cpp libraries took … s`. It happens once per new copy of the files: after installing or updating the plugin, and on a player's first start of your game. Later starts take a few seconds. For a shipped game, code-sign your binaries, including the DLLs in `Plugins/LineageAI/Source/ThirdParty/LlamaCpp/Bin`. Signing does not always remove the check, but it helps. Call **Start Backend** early (for example when the main menu opens), so the wait overlaps with the menu. |
 | Packaging fails with "does not look like uproject file but no targets have been found" | The project is Blueprint-only and the plugin is in its `Plugins` folder, where Unreal counts it as on by default and does not build it into the game. Add one C++ class (**Tools → New C++ Class**, any parent, e.g. None) and package again; or install the plugin to the engine through the Epic Games Launcher and enable it in **Edit → Plugins**. |
+| Loading reports "The world in '…' was never finished" | The game was closed while that world was being created (§4). The unfinished save was deleted; start a new world. |
+| A player's AI or model setting is gone after a restart | Call **Save Settings** after the **Set …** nodes. It stores the choice only in a packaged game (in `GameUserSettings.ini`), not in the editor (§1). |
 | The packaged example starts with an empty level | Add `L_LineageExample` to the maps to cook, or make it the Game Default Map (§2). |
 | The model loads on the CPU and is slow | The log shows `Backend=CPU`. Update the GPU driver, or set **GPU Backend** to Vulkan under Advanced. Free VRAM: the editor and the game share it; lower graphics settings help too. |
 | Out of VRAM | Lower **Context Size** (6144), use a smaller quantization, or set **GPU Layer Count** to a number below the model's layer count. |

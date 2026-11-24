@@ -13,7 +13,7 @@ For Unreal Engine 5.8 on Windows 64-bit.
   - birthdays make characters older;
   - deaths, marriages and births happen at their own minute of the day;
   - Blueprint events let your game react.
-- **Conversations:** free-text dialogue with any NPC through a local language model (llama.cpp, tuned for Gemma 4):
+- **Conversations:** free-text dialogue with any NPC through a local Gemma 4 model (llama.cpp):
   - streaming replies;
   - a persona read ahead while the player types (Prepare Conversation);
   - long conversations condensed in the background.
@@ -28,9 +28,12 @@ For Unreal Engine 5.8 on Windows 64-bit.
 - **Hardware:**
   - CUDA, Vulkan and CPU backends;
   - automatic GPU layer fitting;
-  - an optional light model for weaker machines.
+  - an optional light model for weaker machines;
+  - a dedicated GPU is preferred; a PC with only integrated graphics runs on the CPU, which is faster there.
+- **Saves:** one SQLite file per world; a game closed during world creation leaves no half-made world behind.
 - **Blueprint API:**
   - subsystems for population, memory, model, saves and locations;
+  - model settings players can change and keep (Save Settings stores them in the player's GameUserSettings.ini);
   - "And Wait" nodes for starting, loading, saving, time skips and generated events;
   - tooltips on every node and setting.
 - **Example:** a playable village with:
