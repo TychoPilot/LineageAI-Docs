@@ -42,15 +42,23 @@ The dialogue runs on a local language model through **llama.cpp**, embedded in t
    - optional, for weaker machines: `gemma-4-E4B-it-Q4_0.gguf` from [unsloth/gemma-4-E4B-it-GGUF](https://huggingface.co/unsloth/gemma-4-E4B-it-GGUF).
 3. **Set the model:** in **Project Settings → Plugins → LineageAI Settings → Model**, set **Chat Model** to `gemma-4-12b-it-IQ4_XS.gguf`.
 4. **Play the example:** in the Content Browser, tick **Settings → Show Plugin Content**. Then open **LineageAI Content → Example → Maps → L_LineageExample** and press Play. Create a village, walk up to someone and press **E** to talk.
-5. **Build your own world:**
-   - create a **LineageAI World Data Asset** with your places and name and trait tables;
-   - place **Lineage Location Actors** in your level;
-   - give your NPCs a **LineageAI Character Component**;
-   - start the world with **Start New Simulation And Wait**.
+5. **Build your own world:** the [Tutorial](Tutorial.md) builds a living village in your own project, step by step:
+   - a **LineageAI World Data Asset** with your places and name and trait tables;
+   - **Lineage Location Actors** in your level;
+   - NPCs with a **LineageAI Character Component** and a behaviour tree;
+   - a game mode that starts the model and the world (**Start Backend**, **Start New Simulation And Wait**);
+   - a chat window (**Request Chat with Character**).
 
-   The example shows each step.
+## Documentation
 
-The [User Guide](UserGuide.md) explains every system and lists the whole Blueprint API. Every node and setting has a tooltip.
+| Document | What it is for |
+|---|---|
+| [Tutorial](Tutorial.md) | Step by step from an empty level to NPCs who walk, talk and remember. Start here. |
+| [User Guide](UserGuide.md) | How each system works: installation, the example, the world data asset, saves, conversations, memories and secrets, places, the calendar, daily life, shipping, troubleshooting. |
+| [API Reference](API-Reference.md) | Every Blueprint node with its inputs and outputs; every event, struct, enum and setting. |
+| [Example Reference](Example-Reference.md) | Every Blueprint, function, variable and comment of the example. |
+
+Every node and setting also has a tooltip in the editor.
 
 ## Modules
 

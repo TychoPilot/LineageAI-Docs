@@ -36,8 +36,9 @@ For Unreal Engine 5.8 on Windows 64-bit.
   - model settings players can change and keep (Save Settings stores them in the player's GameUserSettings.ini);
   - "And Wait" nodes for starting, loading, saving, time skips and generated events;
   - tooltips on every node and setting.
+- **Documentation:** a step-by-step tutorial (a living village in your own project), the User Guide, an API reference of every node, event, struct and setting, and a reference of the example's Blueprints.
 - **Example:** a playable village with:
-  - a start screen, world creation, loading screens and options (graphics settings, AI on GPU or CPU);
+  - a start screen, world creation, loading screens and options (graphics, window mode and resolution, AI on GPU or CPU, back to the main menu);
   - day and night from the simulation clock, with lamps at night;
   - NPCs with a behaviour tree;
   - a chat window and a database browser.

@@ -13,6 +13,14 @@ The last sections list the Blueprint API, what to know when you ship a game, and
 
 All functions named here are Blueprint nodes; in the node menu they are under **LineageAI**. Find the subsystems with **Get World Subsystem** (Population, Memory, Location Registry) and **Get Game Instance Subsystem** (LLM, Database). Every node, setting and field has a tooltip.
 
+**The other documents:**
+
+| Document | What it is for |
+|---|---|
+| [Tutorial](Tutorial.md) | Builds a living village in your own project, step by step: world data asset, level, NPC, behaviour tree, game mode, spawning, chat window, saving. Start here if you are new to Unreal or to LineageAI. |
+| [API Reference](API-Reference.md) | Every Blueprint node with its inputs and outputs, every event, struct, enum and setting. |
+| [Example Reference](Example-Reference.md) | Every Blueprint, function, variable and comment of the example content. |
+
 ---
 
 ## 1. Installation
@@ -46,7 +54,8 @@ All functions named here are Blueprint nodes; in the node menu they are under **
 - **Project-folder installs:** if the plugin sits in a Blueprint-only project's `Plugins` folder instead of the engine (where Fab installs it), add one C++ class to the project first (see *Troubleshooting*).
 
 ### Starting the model
-Call **Start Backend** on the LLM subsystem once, for example in your Game Instance or when the main menu opens.
+Call **Start Backend** on the LLM subsystem, for example in your Game Instance or in your game mode's BeginPlay.
+- **Calling it again** while the model is loading or loaded does nothing (when it is loaded, **On Backend State Changed** fires again). A level that is opened again, such as a main menu, can call it safely; the model is loaded only once.
 - **Loading time:** a few seconds. The first start after installing can take up to a minute (see *Troubleshooting*).
 - **When it is done:** **On Backend State Changed** fires (true = ready, false = failed or stopped). **Get Model State** (Stopped, Loading, Ready, Failed) tells you the same at any time, for example in a widget that opens later.
 - **If it fails:** **Get Model Error** gives the reason as a sentence you can show, e.g. "Chat model not found: C:/…/Saved/LineageAI/Models/gemma-4-12b-it-IQ4_XS.gguf. Download the model …".
@@ -60,7 +69,7 @@ The settings under **Model** fit most machines as they are:
 Expert options (backend, threads, flash attention, KV cache type) are under **Advanced**.
 
 **Letting players choose** (for example a "run the AI on the CPU" option):
-- Call **Set GPU Layer Count**, **Set Thread Count** or **Set Context Size**, then **Save Settings**. The change applies at the next **Start Backend**.
+- Call **Set GPU Layer Count**, **Set Thread Count** or **Set Context Size**, then **Save Settings**. The change applies the next time the model loads: at the next game start, or after **Stop Backend** and **Start Backend**.
 - A packaged game keeps the player's choice in `Saved/Config/Windows/GameUserSettings.ini` (section `LineageAI.PlayerSettings`) and applies it at every start; the log shows "Player settings applied".
 - Only values that differ from your project's settings are stored, so a game update with new project settings still reaches players who never changed them.
 - In the editor, **Save Settings** stores nothing: a change lasts until the editor closes, and **Project Settings** stay as they are.
@@ -137,8 +146,8 @@ A loading screen shows while the village is created or loaded. A message panel t
 |---|---|
 | `Core/BP_LineageExampleGameMode` | Start Backend, the start screen, new world and loading, the loading screens, Model State and Model Error, the clock, the year skip, saving |
 | `Core/BP_LineageExamplePlayer` | Input, finding the NPC in front of the player, opening the chat |
-| `Core/WBP_ExampleHelp` | The start screen, the New world panel (the overrides struct), the loading screen, the message panel, the key list and the Options panel (graphics quality, resolution scale, window mode, FPS, quitting) |
-| `UI/WBP_SubtitleChat` | A conversation: Prepare Conversation, Request Chat With Character, streaming the reply, Archive And Clear Conversation |
+| `Core/WBP_ExampleHelp` | The start screen, the New world panel (the overrides struct), the loading screen, the message panel, the key list and the Options panel (graphics quality, resolution scale, window mode and resolution, FPS, AI model, main menu, quitting) |
+| `UI/WBP_SubtitleChat` | A conversation: Prepare Conversation, Request Chat with Character, streaming the reply, Archive and Clear Conversation |
 | `UI/WBP_DatabaseBrowser` | The LineageAI Database Browser widget |
 | `NPC/BP_LineageNPC`, `AIC_LineageNPC`, `BT_LineageNPC` | The character component, a body per gender, the behaviour tree with **Request LLM Goal** and **Arrive At Goal** |
 | `World/BP_PopulationSpawner` | Spawning adults at their homes, removing NPCs who die |
@@ -156,13 +165,33 @@ Every function, event and variable also has a tooltip and a category.
 **O** (or **Options** on the start screen) opens the graphics settings. In the village the game pauses while they are open:
 - the quality (Low, Medium, High, Epic, or **Auto-detect**);
 - the resolution scale;
-- the window mode;
+- the window mode and the resolution: Fullscreen and Borderless use the monitor's resolution, **<** and **>** pick a smaller or larger one (in a window, the sizes that fit the screen);
 - an FPS counter;
 - the AI model: **Auto** (as many layers on the GPU as fit) or **CPU only** (frees video memory for the graphics, but replies are much slower; set a Light Chat Model for such players). It shows where the model runs now (**Get Model Placement Text**) and applies at the next start (**Set GPU Layer Count** 0 or -1, then **Save Settings**). A packaged game keeps the choice for the player (see *Starting the model*). In the editor it lasts until the editor closes, and your Project Settings stay as they are.
 
-They are stored in the player's `GameUserSettings.ini` and apply at once. Lower settings also leave more video memory for the model. It decides between GPU and CPU when it loads, so restart the game after lowering the quality.
+**Main menu** (in the village only) opens the level again, which brings back the start screen; the model stays loaded. **Main menu** and **Quit game** do not save the world: **P** saves.
+
+The settings are stored in the player's `GameUserSettings.ini` and apply at once. Lower settings also leave more video memory for the model. It decides between GPU and CPU when it loads, so restart the game after lowering the quality.
 
 In the editor, a quality change made in Play also changes the editor viewport's quality until you change it back (**Settings → Engine Scalability Settings**).
+
+### The database browser
+The **LineageAI Database Browser** is a ready-made widget that lists every character of the open save: search by name, age, gender, life status and traits; each character's general information, traits, and relationships (spouse, parents, children, siblings). The example opens it with **G** (`UI/WBP_DatabaseBrowser`).
+
+**Adding it to your game:**
+1. Create a **Widget Blueprint** (User Widget). In the Designer, search the **Palette** for *LineageAI Database Browser* and drag it onto the canvas. Set its slot's anchors to fill the screen (Anchors: the full-screen preset; all offsets 0), and tick **Is Variable**.
+2. Show the widget with **Create Widget** and **Add to Viewport**, then **Set Input Mode UI Only** and **Set Show Mouse Cursor** (ticked) on the player controller, so the mouse works in the list.
+3. Select the browser in the widget's *Variables* and bind its events with the **+** buttons at the bottom of its Details panel:
+
+| Event | Parameter | What to do |
+|---|---|---|
+| **On Database Closed** | none | The browser's *Close* button was clicked: **Remove from Parent**, **Set Input Mode Game Only**, hide the cursor. |
+| **On Character Selected** | Character ID | A character was clicked. Call **Set Spawn Button State** with whether that character has an actor in your level, so the button reads *Spawn* or *Despawn*. |
+| **On Spawn Character Requested** | Character ID | The *Spawn* / *Despawn* button was clicked. Spawn an NPC for that character (or remove it), then call **Set Spawn Button State** and **Force Refresh List**. |
+
+If you don't need the spawn button, bind only *On Database Closed*; the button then does nothing.
+
+The list is read from the save file, so characters born since the last save appear after the next save (the filter *Spawned In World Only* reads the characters in memory instead). The details of a selected character are always current.
 
 ### Using it in your game
 - **Copying:** right-click the assets you want and choose **Asset Actions → Migrate**, or duplicate them into your project's `Content`, then change the copies. Don't edit the plugin's own example: a plugin update replaces it.
@@ -173,7 +202,11 @@ In the editor, a quality change made in Play also changes the editor viewport's 
 
 ## 3. The world data asset
 
-Create one **LineageAI World Data Asset** (right-click → Miscellaneous → Data Asset) for each world. It holds:
+Create one **LineageAI World Data Asset** (right-click → Miscellaneous → Data Asset) for each world.
+
+**The quickest start** is a copy of the example's asset: drag `Example/World/DA_GreekVillageWorld` from the plugin's content onto a folder of your project and choose **Copy Here**. It comes filled in, and its tables (names, traits, trait groups) and curves keep working from the plugin's folder. To change names or traits, copy those tables the same way (`DT_MaleNames`, `DT_FemaleNames`, `DT_Surnames`, `DT_TraitTable`, `DT_TraitGroups`) and set your copies in **Simulation Defaults**. The [Tutorial](Tutorial.md) §2 walks through it.
+
+The asset holds:
 
 | Section | What to fill in |
 |---|---|
@@ -187,7 +220,8 @@ Create one **LineageAI World Data Asset** (right-click → Miscellaneous → Dat
 
 ### Data tables
 - **Traits** (`FCharacterTrait` rows) describe what an NPC is like. Each row has:
-  - a display name and a **Persona Directive** (how the NPC acts: "You hold firm opinions and rarely admit you are wrong.");
+  - a display name for the player's UI (**Get Trait Display Name** turns a character's trait ID, such as `HairColor_Bald`, into it: "Balding");
+  - a **Persona Directive** (how the NPC acts: "You hold firm opinions and rarely admit you are wrong.");
   - inheritance: dominance and inheritance weight;
   - **Mutation Chance**: the chance that a child has the trait although neither parent does;
   - incompatible traits and a trait group. An incompatibility works both ways: listing it on one of the two traits is enough.
@@ -253,7 +287,7 @@ Add a **LineageAI Character Component** to each NPC actor and set its **Characte
 - **Names in your UI:** **Get Character Full Name** (with Get Character Data) gives "First Surname".
 
 ### Talking
-1. Call **Request Chat With Character** with:
+1. Call **Request Chat with Character** with:
    - the conversation so far (**Get Conversation History** on the component; empty for a new conversation);
    - the player's line;
    - the current time (**Get Timestamp**).
@@ -261,7 +295,7 @@ Add a **LineageAI Character Component** to each NPC actor and set its **Characte
    - **On Stream Update**: each new piece of the reply as it is generated. Append the pieces to show the reply word by word.
    - **On Success**: the whole **Reply**. The history is updated.
    - **On Failure**: no reply; the message's **Content** says why (e.g. the model is not loaded).
-3. When the player walks away, call **Archive And Clear Conversation**.
+3. When the player walks away, call **Archive and Clear Conversation**.
    - **Coming back:** if the player returns within **Archive Grace Seconds** (45 s by default), the conversation continues. Whatever changed for the NPC in between (an event from **Request Daily Event**, a new trait, a place it visited) is added to its prompt at that moment.
    - **Otherwise:** the NPC writes a memory of it: what was said, the player's name if they gave it, and anything left open.
    - **Saves and time skips** don't wait for the 45 s. **Save Simulation Async**, **Advance Time Async** and an **Advance Clock** of an hour or more write the memory right away. After a time skip, the old conversation is not continued.
@@ -271,7 +305,7 @@ To show a "thinking" indicator, bind **On Token Generation State Changed** on th
 **Prepare Conversation:** call it on the component when the player starts talking to an NPC, for example when the chat box opens.
 - **What it does:** the model reads the NPC's persona while the player types, so the first reply comes sooner.
 - **How much it saves:** a fraction of a second on a GPU; many seconds on a CPU or in hybrid mode.
-- **If the player says nothing:** call **Archive And Clear Conversation** as usual. It also stops the preparation, so the model is free for the next NPC right away.
+- **If the player says nothing:** call **Archive and Clear Conversation** as usual. It also stops the preparation, so the model is free for the next NPC right away.
 
 ### What the NPC sees
 Each NPC's prompt has the following sections:
@@ -450,29 +484,59 @@ The result goes into the blackboard:
 
 **Arriving:** **Arrive At Goal** marks the NPC as arrived, which records the visit for the day digest.
 
-Tune both tasks in the world data asset's **Goals** section; turn off **Use LLM** to let NPCs choose from your data alone. Your behaviour tree decides what an NPC in a conversation does; the component's **Is In Conversation** tells you.
+Tune both tasks in the world data asset's **Goals** section; turn off **Use LLM** to let NPCs choose from your data alone. Your behaviour tree decides what an NPC in a conversation does; the component's **Is in Conversation** tells you.
+
+### Setting up the behaviour tree
+The NPC needs a Character with a **LineageAI Character Component**, an AI controller that runs the tree (**Run Behavior Tree** in *Event On Possess*), and **Auto Possess AI** set to *Placed in World or Spawned*.
+
+**Blackboard keys** (the names are free; the tasks are pointed at them in their Details panel):
+
+| Key | Type | Written by | Read by |
+|---|---|---|---|
+| CurrentGoal | String | Request LLM Goal: the place's Action Tag without brackets (`GoMarket`), or `Idle` to stay | your Idle branch; cleared by Arrive At Goal |
+| TargetLocation | Object (Base Class: Actor) | Request LLM Goal: the chosen place marker; cleared on *Idle* | Arrive At Goal; your Travel branch's condition; cleared on arrival |
+| RandomizedTargetPoint | Vector | Request LLM Goal: a reachable point within the place's **Arrival Radius** | **Move To** |
+| IdleSeconds | Float | Request LLM Goal: how long to stay (Goals → Idle Seconds) | **Wait Blackboard Time** |
+| IsTalking | Bool | your NPC when a chat opens and closes | the condition that pauses the tree |
+
+**The example's tree** (`NPC/BT_LineageNPC`; children run left to right):
+
+```
+Selector
+├─ Selector "Active NPC Behavior"   ◆ Blackboard: IsTalking Is Not Set (Observer aborts: Self)
+│  ├─ Sequence "Travel"             ◆ Blackboard: TargetLocation Is Set
+│  │     Move To (RandomizedTargetPoint) → Arrive At Goal → Wait 180 s ± 60
+│  ├─ Sequence "Idle"               ◆ Blackboard: CurrentGoal Is Equal To "Idle"
+│  │     Wait Blackboard Time (IdleSeconds) → Set String Key (CurrentGoal, empty)
+│  └─ Sequence "Pick New Goal"
+│        Request LLM Goal
+└─ Wait 5 s                          (runs while the NPC talks)
+```
+
+Request LLM Goal's **Idle Seconds** key is optional: without it, the task itself waits out a *Stay* before it finishes. The [Tutorial](Tutorial.md) §5 builds this tree click by click.
 
 ---
 
 ## 11. Blueprint API at a glance
 
-Every node is in the node menu under **LineageAI**, grouped as below. Nodes under **Advanced** work on the save file or the population directly; they are for tools and special cases, and their tooltips say what to watch out for.
+Every node is in the node menu under **LineageAI**, grouped as below. Nodes under **Advanced** work on the save file or the population directly; they are for tools and special cases, and their tooltips say what to watch out for. The [API Reference](API-Reference.md) describes each node with its inputs and outputs.
 
 | Group | Nodes |
 |---|---|
 | Simulation | Start New Simulation And Wait, Load Simulation And Wait, Save Simulation And Wait, Advance Time And Wait, Start New Simulation (Overrides), Start New Simulation (Full Settings), Load / Save Simulation Async, Advance Time Async, Apply Simulation Modifier, Get Simulation Settings, Is Busy |
 | Time | Advance Clock, Get Current Date, Get Timestamp, Get Current Time Context, Register Time Provider, Get Day Number, Get Date From Day Number, Format Date, World Year / Month / Day / Hour / Minute |
 | Characters | Get Character, Get Character Profile, Get Player Acquaintance, Add Character, Update Character, Birth Child, Kill Character, Marry Characters, Divorce Character, Find Siblings, Add Sibling, Set / Get Character Custom Data, Set / Get Character Occupation, Create Character, Get Character Full Name; component: Get / Update Character Data. To change single fields of a character struct, use the engine's **Set Members in CharacterData** node. |
-| Characters · Queries | Get Random Alive Character IDs, Find Characters By Criteria, Find Characters With Traits, Get Character Count, Get Population Stats, Get Population Summary |
+| Characters · Queries | Get Random Alive Character IDs, Find Characters by Criteria, Find Characters with Traits, Get Trait Display Name, Get Character Count, Get Population Stats, Get Population Summary |
 | Memory | Add Life Event, Add Daily Event, Add Conversation Summary, Record Place Visit, Get Day Digest, Request Daily Event, Request Major Life Event, Request Daily Event And Wait, Request Major Life Event And Wait, Add Memory, Remove Memory |
 | Knowledge | Set / Clear / Has World Flag, Get World Flags, Grant / Revoke Knowledge |
-| Dialogue | Prepare Conversation, Request Chat With Character, Archive And Clear Conversation, Get / Clear Conversation History, Is In Conversation, Request Character Chat |
+| Dialogue | Prepare Conversation, Request Chat with Character, Archive and Clear Conversation, Get / Clear Conversation History, Is in Conversation, Request Character Chat |
 | Model | Start Backend, Stop Backend, Get Model State, Get Model Error, Get Model Placement, Get Model Placement Text, Get Active Chat Model, Is Using Light Chat Model, Is Generating Tokens |
 | Settings | Get LineageAI Settings, Get / Set Context Size, GPU Layer Count, Thread Count, Save Settings, Get Max System Threads |
 | Saves | Get Save Files, Delete Save File, Active Save Name |
 | World | Set / Get World Data Asset, Get Available Location Options, Get Available Occupations |
-| Locations | Get Markers By Category, Find Marker By ID, Resolve Location, Rebuild Index; location actor: Get Location Display Name / ID / Category; component: Get / Set Current Location Name, Get / Set Current Destination Name, Initialize Spawn Location |
+| Locations | Get Markers by Category, Find Marker by ID, Resolve Location, Rebuild Index; location actor: Get Location Display Name / ID / Category; component: Get / Set Current Location Name, Get / Set Current Destination Name, Initialize Spawn Location |
 | Events | On Async Operation Finished, On Character Died, On Character Born, On Characters Married, On Memory Shared, On Memory Withheld, On Knowledge Surfaced, On Knowledge Deflected, On Backend State Changed, On Token Generation State Changed |
+| Database browser widget | Set Spawn Button State, Force Refresh List; events On Character Selected, On Spawn Character Requested, On Database Closed (§2) |
 | Debug | Get KV Cache Usage, Get Active World Data Asset |
 | Advanced | Unload Simulation, Clear Population, Remove Character, Update Simulation Settings, Assign Starting Traits (random starting traits for a character you create), Get Character From Database |
 
@@ -498,7 +562,7 @@ This is not legal advice; read the licences for your case.
   - the world's **Negative Constraints**;
   - **Banned Dialogue Characters** (no stage directions or markup);
   - the reply text in **On Success** before you show it, where your game can filter or replace it;
-  - the player's line, which your UI can check before it calls **Request Chat With Character**.
+  - the player's line, which your UI can check before it calls **Request Chat with Character**.
 
 **Players' hardware:**
 - **The table:** see the *Which model loads* table in §1.
