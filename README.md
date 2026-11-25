@@ -55,8 +55,8 @@ The dialogue runs on a local language model through **llama.cpp**, embedded in t
 |---|---|
 | [Tutorial](Tutorial.md) | Step by step from an empty level to NPCs who walk, talk and remember. Start here. |
 | [User Guide](UserGuide.md) | How each system works: installation, the example, the world data asset, saves, conversations, memories and secrets, places, the calendar, daily life, shipping, troubleshooting. |
-| [API Reference](API-Reference.md) | Every Blueprint node with its inputs and outputs; every event, struct, enum and setting. |
-| [Example Reference](Example-Reference.md) | Every Blueprint, function, variable and comment of the example. |
+| [API Reference](ApiReference.md) | Every Blueprint node with its inputs and outputs; every event, struct, enum and setting. |
+| [Example Reference](ExampleReference.md) | Every Blueprint, function, variable and comment of the example. |
 
 Every node and setting also has a tooltip in the editor.
 

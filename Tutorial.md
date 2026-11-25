@@ -15,8 +15,8 @@ It rebuilds the core of the example that comes with the plugin (*Plugins → Lin
 
 **Other documents:**
 - the [User Guide](UserGuide.md) explains each system in depth (read §1 *Installation* first);
-- the [API Reference](API-Reference.md) lists every node with its inputs and outputs;
-- the [Example Reference](Example-Reference.md) lists every function and comment of the example's Blueprints.
+- the [API Reference](ApiReference.md) lists every node with its inputs and outputs;
+- the [Example Reference](ExampleReference.md) lists every function and comment of the example's Blueprints.
 
 ---
 
@@ -125,11 +125,11 @@ The template's own level uses World Partition. A plain level is simpler for this
 
 1. **File → New Level → Basic → Create.** You get a floor, a sky and a light.
 2. **File → Save Current Level As** → `MyVillage/L_MyVillage`.
-3. **Make the floor bigger:** click the floor in the viewport. In the Details panel, raise its **Scale** X and Y (for example to `10`) until there is room for a few houses, a market and a tavern.
+3. **The floor:** the Basic level's floor is 80 m wide (Scale 8), enough for a few houses, a market and a tavern. For more room, click the floor in the viewport and raise its **Scale** X and Y in the Details panel (for example to `10`).
 4. **Add a walkable area (navigation mesh).** NPCs can only walk where there is one.
    - **Window → Place Actors** (or the **+** button in the toolbar → **Volumes**) → drag a **Nav Mesh Bounds Volume** into the level.
    - In its Details panel, set **Location** `0, 0, 0` and raise its **Scale** until the orange box covers the whole floor and reaches a little above and below it.
-   - Press **P** in the viewport: the walkable area shows in green. Press **P** again to hide it.
+   - Press **P** in the viewport: the walkable area shows in green. Press **P** again to hide it. If the floor stays without green, choose **Build → Build Paths**.
 5. **Place the place markers.** A *Lineage Location Actor* marks where a place of your world data asset is.
    - In **Place Actors**, search for *Lineage Location* and drag a **Lineage Location Actor** into the level. (The example uses its child `BP_LineageLocation`; both work.)
    - In its Details panel, under **LineageAI → Location**:
@@ -144,7 +144,7 @@ The template's own level uses World Partition. A plain level is simpler for this
      | Market Square | `MarketSquare` | 1 |
      | Leisure | `Tavern` | 1 |
 
-   - Optional: put a cube or any building next to each marker so you can see the places in the game. Markers are invisible while playing.
+   - Markers are invisible while playing, and this tutorial builds no houses. To see the places, put a cube or any building **next to** each marker (Place Actors → Shapes → Cube), not on it: NPCs must be able to walk up to the marker.
 6. **Save** (Ctrl + S).
 
 *In the example:* the map `Maps/L_LineageExample` has six homes (`House_01` to `House_06`), `MarketSquare` and `Tavern`, a Nav Mesh Bounds Volume and text labels.
@@ -177,9 +177,10 @@ The template's own level uses World Partition. A plain level is simpler for this
 
    To get *Set Character ID*: drag the **LineageAICharacter** component from the Components panel into the graph, drag from it and type *Set Character ID*.
 7. **Class Defaults** (toolbar button) → **Pawn**:
+   - untick **Use Controller Rotation Yaw** (the NPC then turns with its movement, step 8, instead of with its controller);
    - **Auto Possess AI** = **Placed in World or Spawned**;
    - **AI Controller Class** = set it in §5 step 4, once `AIC_MyNPC` exists.
-8. **Character Movement:** select the **Character Movement** component and set **Max Walk Speed** = `200` (villagers walk; the default 600 is a run). Under **Rotation Settings**, tick **Orient Rotation to Movement**, so NPCs face where they walk.
+8. **Character Movement:** select the **Character Movement** component and set **Max Walk Speed** = `200` (villagers walk; the default 600 is a run). Under **Rotation Settings**, tick **Orient Rotation to Movement**, so NPCs face where they walk. Then type `Acceleration for Paths` into the Details panel's search and tick **Use Acceleration for Paths**: the template's animation plays the walk only while the character accelerates, and without this option AI movement sets the speed directly, so NPCs would slide without moving their legs.
 9. **Compile and Save.**
 
 *In the example:* `NPC/BP_LineageNPC` does the same and also picks the body for the character's gender (*ApplyBodyForGender*, with **Get Character Data**) and has a portrait camera for the chat window.
@@ -196,7 +197,7 @@ LineageAI moves NPCs with Unreal's behaviour trees and two tasks of its own:
 
 The blackboard is the behaviour tree's memory.
 
-1. In **MyVillage**: right-click → **Artificial Intelligence → Blackboard** → `BB_MyNPC`. Open it.
+1. In **MyVillage**: right-click → **Artificial Intelligence → Blackboard** → `BB_MyNPC`. Open it. It already has the key `SelfActor`; leave it.
 2. Click **New Key** for each of these keys (the type first, then type the name):
 
    | Key | Type | Used for |
@@ -285,11 +286,11 @@ The game mode starts the language model, creates or loads the world, and runs th
      → Get Save Files                        (Target: LineageAI Database Subsystem)
      → Branch                                (Condition: Contains Item ← Get Save Files' Return Value, Item: SaveName)
          True  → Load Simulation And Wait    (Save Name: SaveName; World Data Asset Override: WorldData)
-                    On Success → SpawnVillagers   (custom event, §7)
+                    On Success → Print String (In String: "World ready") → SpawnVillagers   (custom event, §7)
                     On Failure → Print String (In String: Message)
          False → Start New Simulation And Wait (World Data Asset: WorldData; Save Name: SaveName;
                                                 Founder Families: 90; Simulation Years: 50)
-                    On Success → SpawnVillagers
+                    On Success → Print String (In String: "World ready") → SpawnVillagers
                     On Failure → Print String (In String: Message)
    ```
 
@@ -297,7 +298,7 @@ The game mode starts the language model, creates or loads the world, and runs th
    - **Contains Item** is the array node *Contains Item*: drag from *Get Save Files'* output and type *Contains*.
    - **Start New Simulation And Wait** creates the families and simulates 50 years of their history, then continues on *On Success*. 90 founder families become about 1,000 living people. Leave **Overrides** unconnected: the world data asset's settings are used.
    - **Load Simulation And Wait** opens the save the next time you play, so the village and everything NPCs remember carries over.
-   - The *SpawnVillagers* event comes in §7. Until then, connect *On Success* to a **Print String** ("World ready").
+   - The *SpawnVillagers* event comes in §7. Until then, *On Success* ends at the **Print String** ("World ready").
 
 5. **Know when the model is ready.** Drag from the red **Event** pin of *Bind Event to On Backend State Changed* → **Add Custom Event** → name it `OnModelState`. It gets the pin **Is Ready**:
 
@@ -323,7 +324,7 @@ The game mode starts the language model, creates or loads the world, and runs th
 7. **Compile and Save.**
 8. **Use the game mode in your level:** open `L_MyVillage`, **Window → World Settings → Game Mode → GameMode Override** = `BP_MyGameMode`. Save the level.
 
-**Check:** press **Play**. After a few seconds the screen shows "World ready" and "AI model ready". The Output Log shows a line like `[Simulation] 50 year(s) simulated in 0.8 s, saved in 0.3 s: 1043 living, 412 died.`
+**Check:** press **Play**. The screen shows "World ready" at once and "AI model ready" after a few seconds. The Output Log shows a line like `[Simulation] 50 year(s) simulated in 0.0 s, saved in 0.0 s: 961 living, 211 died.` (your numbers differ). The next time you press Play, the saved village is loaded instead.
 
 *In the example:* `Core/BP_LineageExampleGameMode` does the same with the non-waiting nodes (*Start New Simulation (Overrides)*, *Load Simulation Async*) and the event **On Async Operation Finished**, and adds a start screen, a loading screen and a message panel. Its *TickClock* function pauses the clock while menus are open.
 
@@ -342,10 +343,12 @@ The simulation holds the whole population; the level shows a few of them as NPCs
      → For Each Loop                          (Array: Out Actors)
          Loop Body → Branch                    (Condition: Equal (Name) ← Get Location Category of Array Element, "Home")
                        True → Add             (Target Array: Homes; New Item: Array Element)
-         Completed → For Each Loop            (Array: Get Random Alive Character IDs — Target: LineageAI Database Subsystem;
-                                               Count: 12; Min Age: 18)
+         Completed → Get Random Alive Character IDs   (Target: LineageAI Database Subsystem; Count: 12; Min Age: 18)
+                   → For Each Loop                    (Array: Return Value of Get Random Alive Character IDs)
                        Loop Body → (the steps below, with Array Element = the character's ID)
    ```
+
+   *Get Random Alive Character IDs* has white execution pins: connect it between *Completed* and the second *For Each Loop*, not only to its *Array* pin.
 
    For each character ID (*Array Element* of the second loop):
 
@@ -366,7 +369,7 @@ The simulation holds the whole population; the level shows a few of them as NPCs
    - **HomeID** tells the plugin which house is the character's own (the private place *Home*, linked by its Location ID). The NPC then knows its home and can walk there.
    - **Initial ID** appears on *Spawn Actor from Class* because you ticked *Expose on Spawn* in §4. Without it, the NPC would not know which character it is.
    - **Initialize Spawn Location** tells the NPC where it stands at the start ("at home").
-3. Connect *On Success* of both "And Wait" nodes in §6 to *SpawnVillagers* (drag from *On Success*, type *SpawnVillagers*).
+3. Call *SpawnVillagers* after the *Print String* ("World ready") on *On Success* of both "And Wait" nodes in §6: drag from the Print String's white output pin and type *SpawnVillagers*. (Dragging from *On Success* itself would replace the wire to the Print String, and "World ready" would no longer appear.)
 4. **Compile and Save.**
 
 **Check:** press **Play**. Twelve NPCs appear at the houses. After a few seconds they start walking to the market, the tavern or another house; press **P** in the editor viewport beforehand if they do not move (the floor must be green, see §3).
@@ -389,16 +392,17 @@ A conversation has three parts:
 
    ```
    [Canvas Panel]
-     └─ Border                        (Anchors: bottom center; Size X 900, Size Y 260; Alignment 0.5, 1; Position Y -40)
+     └─ Border                        (Anchors: bottom center; Size X 900, Size Y 260; Alignment 0.5, 1; Position Y -40;
+                                       Brush Color: black, Alpha 0.6)
           └─ Vertical Box
-               ├─ Text Block   "ReplyText"   (Is Variable; Auto Wrap Text ticked; Font Size 20)
+               ├─ Text Block   "ReplyText"   (Is Variable; Text: empty; Auto Wrap Text ticked; Font Size 20)
                └─ Horizontal Box
                     ├─ Editable Text  "InputBox"    (Is Variable; Hint Text: "Type your message..."; Size: Fill)
                     └─ Button         "CloseButton" (Is Variable)
                          └─ Text Block  "Close"
    ```
 
-   Rename widgets in the Details panel (top field) and tick **Is Variable** where it says so. The exact sizes and colours do not matter.
+   Rename widgets in the Details panel (top field) and tick **Is Variable** where it says so. The exact sizes do not matter, but the Border's colour does: a new Border is white and a new Text Block writes in white, so the reply would be invisible. Set the Border's **Appearance → Brush Color** to black with **A** (alpha) `0.6`.
 3. **Variables** (Graph tab → My Blueprint):
 
    | Variable | Type | Settings |
@@ -431,10 +435,11 @@ A conversation has three parts:
          → Bind Event to On Stream Update   (Target: Return Value of Request Chat with Character; Event: OnReplyPiece)
          → Bind Event to On Success         (Target: the same Return Value; Event: OnReplyDone)
          → Bind Event to On Failure         (Target: the same Return Value; Event: OnReplyFailed)
-         → SetText (Text)           (Target: InputBox; In Text: empty)
+         → SetText (Editable Text)  (Target: InputBox; In Text: empty)
    ```
 
-   - *Commit Method == On Enter*: drag from *Commit Method*, type `==`, pick **On Enter**. *Text is not empty*: drag from *Text*, type *Is Empty*, then **NOT Boolean**. Combine both with an **AND Boolean**.
+   - *Commit Method == On Enter*: drag from *Commit Method*, type `==` and pick **Equal (Enum)** (not the plain *Equal*). Set its second pin to **On Enter**: it starts at *Default*, which never matches the Enter key. *Text is not empty*: drag from *Text*, type *Is Empty*, then **NOT Boolean**. Combine both with an **AND Boolean**.
+   - *SetText* differs by widget: dragged from **ReplyText** it is *SetText (Text)*, from **InputBox** it is *SetText (Editable Text)*. Drag from the widget first, then type *SetText*.
    - **Request Chat with Character** sends the line. It returns a *Request Dialogue Task*; its three events report the reply. To make each event: drag from the red **Event** pin of the *Bind* node → **Add Custom Event**.
 6. **Show the reply as it is written:**
 
@@ -488,7 +493,7 @@ StartChat
   → Set Value as Bool            (Target: Get Blackboard (Target: Self); Key Name: "IsTalking"; Bool Value: ticked)
   → Create Widget                (Class: WBP_MyChat; Owning Player: Get Player Controller; NPC: LineageAICharacter component)
   → Add to Viewport              (Target: Return Value of Create Widget)
-  → Set Input Mode UI Only       (Player Controller: Get Player Controller; In Widget to Focus: the created widget)
+  → Set Input Mode UI Only       (Player Controller: Get Player Controller; In Widget to Focus: leave empty)
   → Set Show Mouse Cursor        (Target: Get Player Controller; ticked)
 
 EndChat
@@ -496,6 +501,7 @@ EndChat
 ```
 
 - **IsTalking** pauses the behaviour tree (§5.2): the NPC stands still while you talk. The key name must be spelled exactly as in the blackboard.
+- **In Widget to Focus** stays empty: the window's *Event Construct* already puts the cursor in the input box. The window itself cannot take focus; connected here, it writes an error to the Output Log.
 - **Optional, the NPC turns to the player:** after *Set Value as Bool* in StartChat: *Get Controller* → *Cast To AIController* → **Set Focus** (New Focus: *Get Player Pawn*), and in *Character Movement* untick *Orient Rotation to Movement* and tick *Use Controller Desired Rotation*. Undo both in EndChat (**Clear Focus**). The example does this.
 
 Compile and save.
@@ -509,13 +515,14 @@ Open the template's **BP_ThirdPersonCharacter** (`ThirdPerson/Blueprints`) → E
 ```
 E   (right-click, type "E", pick Keyboard Events → E)
   Pressed
-  → Get Overlapping Actors       (Target: Self; Class Filter: BP_MyNPC)
   → Branch                       (Condition: Length of Overlapping Actors > 0)
       True → Cast To BP_MyNPC    (Object: GET index 0 of Overlapping Actors)
                → StartChat       (Target: As BP My NPC)
+
+  Get Overlapping Actors         (Target: Self; Class Filter: BP_MyNPC)
 ```
 
-The NPC's interaction sphere (150 cm) overlaps the player's capsule when they stand close, so *Get Overlapping Actors* finds them.
+*Get Overlapping Actors* has no execution pins: its *Overlapping Actors* output feeds *Length* and *GET*. The NPC's interaction sphere (150 cm) overlaps the player's capsule when they stand close, so it finds them.
 
 Compile and save.
 
@@ -546,18 +553,22 @@ P  Pressed
 T  Pressed
   → Advance Time And Wait     (Years to Advance: 1)
       On Success
+      → Print String            (In String: "One year has passed")
       → Get All Actors Of Class (Actor Class: BP_MyNPC)
       → For Each Loop (Array: Out Actors)
           Loop Body
-          → Get Character        (Target: LineageAI Population Subsystem;
-                                  ID: Character ID of Get Component by Class (LineageAI Character Component) of Array Element)
-          → Branch               (Condition: Is Alive ← Break Character Data (Out Character))
+          → Branch               (Condition: Is Alive ← Break Character Data ← Out Character of Get Character)
               False → Destroy Actor (Target: Array Element)
+
+  Get Character                  (Target: LineageAI Population Subsystem;
+                                  ID: Character ID of Get Component by Class (LineageAI Character Component) of Array Element)
 ```
+
+*Get Character* has no execution pins: it only feeds *Break Character Data*. Drag from its *Out Character* pin and type *Break Character Data*; *Is Alive* is one of its outputs.
 
 During a year, characters age, marry, have children and die. Ask an NPC afterwards "What happened this year?". Characters who died disappear from the level.
 
-**Deaths while you play.** At every midnight the simulation can also let someone die. In **BP_MyGameMode**, after the BeginPlay chain:
+**Deaths while you play.** At every midnight the simulation can also let someone die. In **BP_MyGameMode**, add the binding to the BeginPlay chain, for example right after *Bind Event to On Backend State Changed* (a *Bind Event* node needs its white execution pins connected):
 
 ```
 → Bind Event to On Character Died   (Target: LineageAI Population Subsystem; Event: OnCharacterDied)
@@ -583,7 +594,7 @@ Play and go through the list. Each line names the section to check if it fails.
 |---|---|---|
 | Press Play | "World ready", then "AI model ready" | §6; Output Log for `LogLineageAI` errors |
 | NPCs appear | 12 NPCs at the houses | §7: Home markers with Location Category *Home* |
-| NPCs walk | after a few seconds, to the market, the tavern or a house | §3 (green walkable area), §5 (Blackboard Asset, AI Controller Class) |
+| NPCs walk | after a few seconds, to the market, the tavern or a house (already before "AI model ready": until then they choose by their daily routine alone) | §3 (green walkable area), §5 (Blackboard Asset, AI Controller Class) |
 | Talk (E) | the chat window opens, the NPC stops | §8.3 (overlap), §8.2 |
 | Reply | word by word, in character | §8.1; before "AI model ready", On Failure says the model is still loading |
 | Name | tell the NPC your name, close the chat, wait a minute, talk again: the NPC knows your name | — |
@@ -612,15 +623,19 @@ Play and go through the list. Each line names the section to check if it fails.
 | Problem | Cause and fix |
 |---|---|
 | "AI model ready" never appears, or *Get Model Error* says the model was not found | The chat model's file name in Project Settings does not match the file in `Saved/LineageAI/Models`, or the file is missing. |
-| NPCs stand still | No walkable area under them (press **P** in the viewport: the floor must be green); *BP_MyNPC* has no *AI Controller Class* or *Auto Possess AI* is *Disabled*; the behaviour tree has no *Blackboard Asset*. |
+| NPCs stand still | No walkable area under them (press **P** in the viewport: the floor must be green; otherwise **Build → Build Paths**). The Output Log then says `… did not reach Market Square … check that the place is reachable on the navmesh`. Other causes: *BP_MyNPC* has no *AI Controller Class* or *Auto Possess AI* is *Disabled*; the behaviour tree has no *Blackboard Asset*. |
+| NPCs slide without a walking animation | *Use Acceleration for Paths* is not ticked in *BP_MyNPC*'s Character Movement (§4 step 8). |
 | NPCs walk only between houses, never to the market | The Market Square and Leisure markers have no *Location Category*, or are outside the walkable area. |
 | No NPCs appear | No markers with the category *Home*; or *SpawnVillagers* is not connected to *On Success*; or the world failed to start (the *On Failure* message says why). |
 | E does nothing | The NPC has no *InteractionSphere*, or it is too small; the *Class Filter* of *Get Overlapping Actors* is not *BP_MyNPC*. |
 | The NPC keeps walking while you talk | The key name in *Set Value as Bool* is not exactly `IsTalking`, or the decorator on *Active NPC Behavior* has *Observer aborts: None*. |
+| Enter does nothing in the chat window (no "...", the text stays) | The *Equal (Enum)* after *Commit Method* still compares with *Default*; set its second pin to **On Enter** (§8.1 step 5). |
+| "..." or the reply cannot be seen | White text on a white box: give the Border a dark **Brush Color** (§8.1 step 2). |
 | The reply shows every word twice | *OnReplyPiece* sets the text to the piece instead of appending it to *ReplySoFar*. |
 | The chat shows an error that the model is not loaded | The chat started before "AI model ready". Wait, or check *Get Model Error*. |
 | The NPC does not remember the conversation | The chat window must call *Archive and Clear Conversation* when it closes (§8.1 step 8). The memory is written after 45 seconds, or at once when you save or skip time. |
 | A new world every time you press Play | *SaveName* differs from the file in `Saved/LineageAI/DB` (it must end in `.db`), or the *Branch* after *Contains Item* is wired the wrong way round. A new world is saved as soon as it is created; what happens afterwards (conversations, days) is saved with **P**. |
+| The game lags heavily once "AI model ready" appears | Video memory is full (Task Manager → Performance → GPU → *Dedicated GPU memory*): the 12B model, the editor, the running game and other programs share it. Close other programs that use the GPU, or set the light model `gemma-4-E4B-it-Q4_0.gguf` as **Chat Model** (§1 step 4) while you build; User Guide §13 has more. |
 | Typing in the chat window moves the player | *Set Input Mode UI Only* is missing in *StartChat*. |
 
 More problems and their fixes: User Guide §13 *Troubleshooting*. Questions: https://github.com/TychoPilot/LineageAI-Docs/issues.

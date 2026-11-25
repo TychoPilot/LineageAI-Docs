@@ -384,7 +384,7 @@ Advanced: drops a living character from memory without killing them; the save ke
 
 #### Get Character
 
-*Callable* · menu: LineageAI › Characters
+*Pure* · menu: LineageAI › Characters
 
 A character's data, living or dead (dead ones are read from the save when needed).
 
@@ -460,7 +460,7 @@ Ends a marriage: both partners become unmarried.
 
 #### Find Siblings
 
-*Callable* · menu: LineageAI › Characters
+*Pure* · menu: LineageAI › Characters
 
 Everyone who shares a parent with the character (half-siblings included).
 
@@ -614,7 +614,7 @@ The occupations of the world data asset in use. Empty when none is set.
 
 #### Get Character Count
 
-*Callable* · menu: LineageAI › Characters › Queries
+*Pure* · menu: LineageAI › Characters › Queries
 
 The number of living characters.
 
@@ -624,7 +624,7 @@ The number of living characters.
 
 #### Get Population Stats
 
-*Callable* · menu: LineageAI › Characters › Queries
+*Pure* · menu: LineageAI › Characters › Queries
 
 Counts of the living population: adults and children, married, by gender, by age decade and by trait.
 
@@ -634,7 +634,7 @@ Counts of the living population: adults and children, married, by gender, by age
 
 #### Find Characters with Traits
 
-*Callable* · menu: LineageAI › Characters › Queries
+*Pure* · menu: LineageAI › Characters › Queries
 
 Living characters with all (And) or any (Or) of the traits.
 
@@ -649,7 +649,7 @@ Living characters with all (And) or any (Or) of the traits.
 
 #### Find Characters by Criteria
 
-*Callable* · menu: LineageAI › Characters › Queries
+*Pure* · menu: LineageAI › Characters › Queries
 
 Living characters matching a filter: name, age range, gender, required and excluded traits, spawned or not.
 
@@ -1093,7 +1093,7 @@ Links an actor (an NPC) to a character of the simulation and holds its conversat
 
 #### Get Character Data
 
-*Callable* · menu: LineageAI › Characters
+*Pure* · menu: LineageAI › Characters
 
 This character's data from the simulation.
 
@@ -1126,7 +1126,7 @@ Empties Conversation History without archiving it. To end a conversation, use Ar
 
 #### Get Conversation History
 
-*Callable* · menu: LineageAI › Dialogue
+*Pure* · menu: LineageAI › Dialogue
 
 A copy of the open conversation (see Conversation History).
 
@@ -1305,7 +1305,7 @@ The marker with this Location ID, e.g. a house "House_03".
 
 #### Resolve Location
 
-*Callable* · menu: LineageAI › Locations
+*Pure* · menu: LineageAI › Locations
 
 The marker an NPC should walk to for a place: one of the place's markers for a public place; for a private place (a home), the marker whose Location ID the NPC has stored (PrivateCustomDataValue), else any marker of the place.
 

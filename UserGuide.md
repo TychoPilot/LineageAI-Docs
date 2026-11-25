@@ -18,8 +18,8 @@ All functions named here are Blueprint nodes; in the node menu they are under **
 | Document | What it is for |
 |---|---|
 | [Tutorial](Tutorial.md) | Builds a living village in your own project, step by step: world data asset, level, NPC, behaviour tree, game mode, spawning, chat window, saving. Start here if you are new to Unreal or to LineageAI. |
-| [API Reference](API-Reference.md) | Every Blueprint node with its inputs and outputs, every event, struct, enum and setting. |
-| [Example Reference](Example-Reference.md) | Every Blueprint, function, variable and comment of the example content. |
+| [API Reference](ApiReference.md) | Every Blueprint node with its inputs and outputs, every event, struct, enum and setting. |
+| [Example Reference](ExampleReference.md) | Every Blueprint, function, variable and comment of the example content. |
 
 ---
 
@@ -124,7 +124,8 @@ The plugin comes with a small playable village that uses every part of LineageAI
 The model loads in the background while the start screen offers:
 - **Continue:** load the saved village (disabled before the first save);
 - **New world:** create a village. **Village**, **Town** and **City** fill in the size; **Show advanced settings** shows the population and the birth and death rates;
-- **Options:** graphics settings (see below).
+- **Options:** graphics settings (see below);
+- **Quit:** close the game.
 
 A loading screen shows while the village is created or loaded. A message panel then reports how many people live in the village and how long it took. Results of the keys below (time skips, saving, events, statistics) appear in the same panel; the game pauses until you close it (**Close**, Enter or Space).
 
@@ -146,7 +147,7 @@ A loading screen shows while the village is created or loaded. A message panel t
 |---|---|
 | `Core/BP_LineageExampleGameMode` | Start Backend, the start screen, new world and loading, the loading screens, Model State and Model Error, the clock, the year skip, saving |
 | `Core/BP_LineageExamplePlayer` | Input, finding the NPC in front of the player, opening the chat |
-| `Core/WBP_ExampleHelp` | The start screen, the New world panel (the overrides struct), the loading screen, the message panel, the key list and the Options panel (graphics quality, resolution scale, window mode and resolution, FPS, AI model, main menu, quitting) |
+| `Core/WBP_ExampleHelp` | The start screen (Continue, New world, Options, Quit), the New world panel (the overrides struct), the loading screen, the message panel, the key list and the Options panel (graphics quality, resolution scale, window mode and resolution, FPS, AI model, main menu, quitting) |
 | `UI/WBP_SubtitleChat` | A conversation: Prepare Conversation, Request Chat with Character, streaming the reply, Archive and Clear Conversation |
 | `UI/WBP_DatabaseBrowser` | The LineageAI Database Browser widget |
 | `NPC/BP_LineageNPC`, `AIC_LineageNPC`, `BT_LineageNPC` | The character component, a body per gender, the behaviour tree with **Request LLM Goal** and **Arrive At Goal** |
@@ -519,7 +520,7 @@ Request LLM Goal's **Idle Seconds** key is optional: without it, the task itself
 
 ## 11. Blueprint API at a glance
 
-Every node is in the node menu under **LineageAI**, grouped as below. Nodes under **Advanced** work on the save file or the population directly; they are for tools and special cases, and their tooltips say what to watch out for. The [API Reference](API-Reference.md) describes each node with its inputs and outputs.
+Every node is in the node menu under **LineageAI**, grouped as below. Nodes under **Advanced** work on the save file or the population directly; they are for tools and special cases, and their tooltips say what to watch out for. The [API Reference](ApiReference.md) describes each node with its inputs and outputs.
 
 | Group | Nodes |
 |---|---|
@@ -585,6 +586,7 @@ This is not legal advice; read the licences for your case.
 | Problem | What to check |
 |---|---|
 | NPCs never answer | Was **Start Backend** called, and is **Get Model State** Ready? **Get Model Error** says why the model failed to load. The Output Log shows `[LLM Runtime]` lines with the model file, backend and VRAM. `LineageAI.LLM.Status` prints the current state. |
+| NPCs slide without a walking animation | Tick **Use Acceleration for Paths** in the NPC's Character Movement (search the Details panel for it). Animation Blueprints like the template's play the walk only while the character accelerates; AI movement without this option sets the speed directly. The example's NPC has it ticked. |
 | The example map is not in the Content Browser | Tick **Show Plugin Content** in the Content Browser's **Settings**. |
 | The first start after installing takes up to a minute | Antivirus software (for example Microsoft Defender) checks the plugin's DLLs the first time they load. The log then says `Loading the llama.cpp libraries took … s`. It happens once per new copy of the files: after installing or updating the plugin, and on a player's first start of your game. Later starts take a few seconds. For a shipped game, code-sign your binaries, including the DLLs in `Plugins/LineageAI/Source/ThirdParty/LlamaCpp/Bin`. Signing does not always remove the check, but it helps. Call **Start Backend** early (for example when the main menu opens), so the wait overlaps with the menu. |
 | Packaging fails with "does not look like uproject file but no targets have been found" | The project is Blueprint-only and the plugin is in its `Plugins` folder, where Unreal counts it as on by default and does not build it into the game. Add one C++ class (**Tools → New C++ Class**, any parent, e.g. None) and package again; or install the plugin to the engine through the Epic Games Launcher and enable it in **Edit → Plugins**. |
@@ -593,6 +595,7 @@ This is not legal advice; read the licences for your case.
 | The packaged example starts with an empty level | Add `L_LineageExample` to the maps to cook, or make it the Game Default Map (§2). |
 | The model loads on the CPU and is slow | The log shows `Backend=CPU`. Update the GPU driver, or set **GPU Backend** to Vulkan under Advanced. Free VRAM: the editor and the game share it; lower graphics settings help too. |
 | Out of VRAM | Lower **Context Size** (6144), use a smaller quantization, or set **GPU Layer Count** to a number below the model's layer count. |
+| The game lags heavily once the AI model is ready | Video memory is full: Task Manager → Performance → GPU shows *Dedicated GPU memory* near its limit. The model, the editor, the running game and other programs share it; when it is full, Windows moves graphics data to normal memory, and the game and the replies slow down. Close other programs that use the GPU, set **Chat Model** to the light model (E4B) while you work in the editor, or raise **VRAM Safety Margin** (for example to 3072 MB): Auto then keeps some layers on the CPU, so replies are slower but the game runs smoothly. |
 | Slow replies in Hybrid or Cpu placement | Call **Prepare Conversation** when the chat opens. Close other programs that use VRAM, so more layers fit on the GPU. For CPU-only players, set a **Light Chat Model**. |
 | NPCs answer in English although the player writes another language | The prompts are in English, so NPCs mostly answer in English. Support for other dialogue languages is planned after 1.0. |
 | An NPC invents facts | Check that the fact is really in a description, memory or knowledge entry. `LineageAI.Memory.LogRecall 1` logs what the NPC looked up for each line, and `LineageAI.LLM.LogPrompts 1` logs the full prompts. |

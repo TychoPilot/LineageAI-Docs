@@ -3,7 +3,7 @@
 Every Blueprint of the example (*Plugins → LineageAI Content → Example*): what it is for, its settings, components, functions and events, and the comments in its graphs, which explain each step. The same descriptions appear as tooltips in the editor.
 
 - **Comment colours in the graphs:** blue = the part uses LineageAI nodes (the comment names them); white = the example's own logic; orange = a hook for your own logic.
-- **How the parts work together** and how to build them yourself: the [Tutorial](Tutorial.md). The plugin's nodes: the [API Reference](API-Reference.md).
+- **How the parts work together** and how to build them yourself: the [Tutorial](Tutorial.md). The plugin's nodes: the [API Reference](ApiReference.md).
 
 ## How the example fits together
 
@@ -211,6 +211,8 @@ For a new village you choose its size, history and traits."
         NewWorldText (TextBlock) — "New world"
       OptionsButton (Button) — variable
         OptionsText (TextBlock) — "Options"
+      QuitButton (Button) — variable
+        QuitText (TextBlock) — "Quit"
       StartNote (TextBlock) — "New world replaces the saved village."
   WorldPanel (Border) — variable
     WorldBox (VerticalBox)
@@ -410,7 +412,7 @@ Main menu and Quit game do not save the world: press P first."
 - *StepResolution:* Window: the sizes that fit the screen. Fullscreen: the monitor's own resolutions.
 - *RefreshMainMenuButton:* Main menu only in the village: the start screen is the main menu.
 - *ReturnToMainMenu:* Reload the level: the game mode starts again with the start screen. The AI model stays loaded (Start Backend keeps a loaded model). The world is not saved.
-- *EventGraph:* Start screen buttons: Continue, New world, presets, Create, Options.
+- *EventGraph:* Start screen buttons: Continue, New world, presets, Create, Options, Quit.
 - *EventGraph:* Options panel buttons: quality, resolution, window, FPS, AI model, Close, Quit.
 - *EventGraph:* Message panel: Close button.
 - *EventGraph:* Options panel: resolution < and >, Main menu.
