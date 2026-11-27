@@ -16,7 +16,8 @@ For Unreal Engine 5.8 on Windows 64-bit.
 - **Conversations:** free-text dialogue with any NPC through a local Gemma 4 model (llama.cpp):
   - streaming replies;
   - a persona read ahead while the player types (Prepare Conversation);
-  - long conversations condensed in the background.
+  - memory lookups prepared while the player reads and types, beside the conversation in the model's cache, so a reply that needs a memory starts sooner (when there is room in VRAM);
+  - long conversations condensed in the background; the summary of a conversation the player just left pauses for their next lines.
 - **Memory:**
   - conversations are stored as first-person memories;
   - NPCs recall people, days, places and topics (by meaning with EmbeddingGemma) and answer from what they found;
@@ -27,7 +28,7 @@ For Unreal Engine 5.8 on Windows 64-bit.
 - **Places:** location markers, directions with distances and landmarks, and a behaviour tree task that lets the model choose where an NPC goes.
 - **Hardware:**
   - CUDA, Vulkan and CPU backends (llama.cpp v1.1.0);
-  - automatic GPU layer fitting;
+  - automatic GPU layer fitting, by the weights that actually go to the GPU (the light model's embedding tables stay in system memory);
   - an optional light model for weaker machines;
   - a dedicated GPU is preferred; a PC with only integrated graphics runs on the CPU, which is faster there.
 - **Saves:** one SQLite file per world; a game closed during world creation leaves no half-made world behind.

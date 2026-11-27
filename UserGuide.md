@@ -81,7 +81,7 @@ Expert options (backend, threads, flash attention, KV cache type) are under **Ad
 |---|---|---|
 | **Gpu** | The whole model fits in free VRAM | Replies start within about a second. |
 | **Hybrid** | Only part of the model fits; the rest runs on the CPU | Prompts are still read quickly. Replies are written at CPU speed for the CPU's share of the layers, so every layer that fits on the GPU helps. Keep **GPU Layer Count** at -1, which uses as many layers as fit. |
-| **Cpu** | No usable GPU, or GPU Layer Count 0 | Slow with a 12B model (about 13–22 s per reply); set a **Light Chat Model** for these players. |
+| **Cpu** | No usable GPU, or GPU Layer Count 0 | Slow with a 12B model (about 9–14 s per reply); set a **Light Chat Model** for these players. |
 
 An **integrated GPU** (the graphics built into the processor) shares the system memory and is usually slower than the CPU: on a Ryzen desktop, the light model wrote 7 tokens per second there and 17 on the CPU. With **GPU Backend** on Auto, the plugin skips an integrated GPU and runs on the CPU. With **GPU Backend** set to Vulkan, it uses the integrated GPU, with the **Light Chat Model**.
 
@@ -93,6 +93,8 @@ Before each reply the model decides whether the line needs a memory lookup, on e
 - 0.4 s per line in Hybrid placement;
 - 1–1.5 s with the light model on the CPU;
 - 2.5–6 s with the 12B on the CPU.
+
+While the player reads a reply and types the next line, the plugin prepares the memory lookup beside the conversation. A reply that needs a memory then starts sooner: with the 12B on CUDA, after about 0.8 s instead of 1.7 s. This needs VRAM on top of the **VRAM Safety Margin**: about 2 GB with the 12B and 0.2 GB with the light model. On the CPU it needs the same amount of RAM. When the room is missing, the lookup is read after the line arrives; everything else works the same.
 
 ### Which model loads
 With a **Light Chat Model** set, the plugin loads it instead of the **Chat Model** when:
@@ -106,9 +108,11 @@ The light model's own fit then decides its placement. If the light model's file 
 |---|---|---|
 | GPU with 12 GB VRAM or more | 12B, Gpu | 12B, Gpu |
 | GPU with 8 GB VRAM | E4B, Gpu (Hybrid if the game itself uses a lot of VRAM) | 12B, Hybrid: replies take a few seconds; needs 32 GB RAM |
-| No usable GPU, or only an integrated one | E4B, Cpu: about 6–8 s per reply | 12B, Cpu: about 13–22 s per reply |
+| No usable GPU, or only an integrated one | E4B, Cpu: about 4–5 s per reply | 12B, Cpu: about 9–14 s per reply |
 
 The times were measured on one PC: a Ryzen 5 9600X (6 cores) with 32 GB DDR5-6000 and a GeForce RTX 5060 Ti 16 GB; the 8 GB row was simulated on that card. The lower CPU values are with AVX-512. The higher ones are with AVX2 only, as on a processor without AVX-512 (most Intel processors, Ryzen 5000 and older), which reads prompts more slowly. A processor with fewer cores or slower memory, as in many laptops, takes longer.
+
+The CPU times assume the player takes a few seconds to read the reply and type the next line. Meanwhile the plugin prepares the memory lookup: about 2–4 s with the light model, 6–15 s with the 12B. A line sent before that is done waits for the rest.
 
 The light model finds fewer of the NPC's memories than the 12B, especially for vague questions. **Get Active Chat Model** and **Is Using Light Chat Model** (LLM subsystem) tell you which model loaded.
 
@@ -598,6 +602,7 @@ This is not legal advice; read the licences for your case.
 | The model loads on the CPU and is slow | The log shows `Backend=CPU`. Update the GPU driver, or set **GPU Backend** to Vulkan under Advanced. Free VRAM: the editor and the game share it; lower graphics settings help too. |
 | Out of VRAM | Lower **Context Size** (6144), use a smaller quantization, or set **GPU Layer Count** to a number below the model's layer count. |
 | The game lags heavily once the AI model is ready | Video memory is full: Task Manager → Performance → GPU shows *Dedicated GPU memory* near its limit. The model, the editor, the running game and other programs share it; when it is full, Windows moves graphics data to normal memory, and the game and the replies slow down. Close other programs that use the GPU, set **Chat Model** to the light model (E4B) while you work in the editor, or raise **VRAM Safety Margin** (for example to 3072 MB): Auto then keeps some layers on the CPU, so replies are slower but the game runs smoothly. |
+| The game stutters while NPCs choose where to go or a conversation is summarised | **Get Model Placement** says Hybrid: part of the model runs on the CPU, next to the game, and reading a prompt then holds up the game's frames. Free VRAM so the whole model fits: lower graphics settings, close other programs that use the GPU, or set a **Light Chat Model** (about 3.5 GB of VRAM on top of the **VRAM Safety Margin**). |
 | Slow replies in Hybrid or Cpu placement | Call **Prepare Conversation** when the chat opens. Close other programs that use VRAM, so more layers fit on the GPU. For CPU-only players, set a **Light Chat Model**. |
 | NPCs answer in English although the player writes another language | The prompts are in English, so NPCs mostly answer in English. Support for other dialogue languages is planned after 1.0. |
 | An NPC invents facts | Check that the fact is really in a description, memory or knowledge entry. `LineageAI.Memory.LogRecall 1` logs what the NPC looked up for each line, and `LineageAI.LLM.LogPrompts 1` logs the full prompts. |
