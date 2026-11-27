@@ -2369,7 +2369,7 @@ Defines the exclusivity and limits of traits within a specific group.
 | Setting | Default | Description |
 |---|---|---|
 | Chat Model | – | The chat model: a Gemma 4 model as GGUF, e.g. gemma-4-12b-it-IQ4_XS.gguf. A file name is looked up in Saved/LineageAI/Models; a full path is used as is. |
-| Light Chat Model | – | Optional smaller Gemma 4 chat model for weaker machines, e.g. gemma-4-E4B-it-Q4_0.gguf. It is loaded instead of the Chat Model when the Chat Model would not fit entirely in free VRAM, on an integrated GPU, or when the model runs on the CPU only (GPU Layer Count 0, or no usable GPU). Empty = always the Chat Model. An explicit GPU Layer Count above 0 always loads the Chat Model. |
+| Light Chat Model | – | Optional smaller Gemma 4 chat model for weaker machines, e.g. gemma-4-E4B-it-qat-UD-Q4_K_XL.gguf. It is loaded instead of the Chat Model when the Chat Model would not fit entirely in free VRAM, on an integrated GPU, or when the model runs on the CPU only (GPU Layer Count 0, or no usable GPU). Empty = always the Chat Model. An explicit GPU Layer Count above 0 always loads the Chat Model. |
 | Embedding Model | embeddinggemma-300M-Q8_0.gguf | EmbeddingGemma 300M (GGUF), e.g. embeddinggemma-300M-Q8_0.gguf, in Saved/LineageAI/Models. Runs on the CPU and lets NPCs find memories by meaning. Empty = memories are found by words only. |
 | Context Size | 8192 | Total KV context in tokens, shared by all sequences. 8192 suits Gemma 4; lower it only to save VRAM. |
 | Gpu Layer Count | -1 | -1 = fit as many layers as free VRAM allows, 0 = CPU only, N = that many layers on the GPU. |

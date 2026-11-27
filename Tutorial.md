@@ -635,7 +635,7 @@ Play and go through the list. Each line names the section to check if it fails.
 | The chat shows an error that the model is not loaded | The chat started before "AI model ready". Wait, or check *Get Model Error*. |
 | The NPC does not remember the conversation | The chat window must call *Archive and Clear Conversation* when it closes (§8.1 step 8). The memory is written after 45 seconds, or at once when you save or skip time. |
 | A new world every time you press Play | *SaveName* differs from the file in `Saved/LineageAI/DB` (it must end in `.db`), or the *Branch* after *Contains Item* is wired the wrong way round. A new world is saved as soon as it is created; what happens afterwards (conversations, days) is saved with **P**. |
-| The game lags heavily once "AI model ready" appears | Video memory is full (Task Manager → Performance → GPU → *Dedicated GPU memory*): the 12B model, the editor, the running game and other programs share it. Close other programs that use the GPU, or set the light model `gemma-4-E4B-it-Q4_0.gguf` as **Chat Model** (§1 step 4) while you build; User Guide §13 has more. |
+| The game lags heavily once "AI model ready" appears | Video memory is full (Task Manager → Performance → GPU → *Dedicated GPU memory*): the 12B model, the editor, the running game and other programs share it. Close other programs that use the GPU, or set the light model `gemma-4-E4B-it-qat-UD-Q4_K_XL.gguf` as **Chat Model** (§1 step 4) while you build; User Guide §13 has more. |
 | Typing in the chat window moves the player | *Set Input Mode UI Only* is missing in *StartChat*. |
 
 More problems and their fixes: User Guide §13 *Troubleshooting*. Questions: https://github.com/TychoPilot/LineageAI-Docs/issues.

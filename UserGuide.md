@@ -35,11 +35,11 @@ All functions named here are Blueprint nodes; in the node menu they are under **
    | Model | What for | File | Size | Download page | Licence |
    |---|---|---|---|---|---|
    | Gemma 4 12B instruct | NPC dialogue | `gemma-4-12b-it-IQ4_XS.gguf` | 6.4 GB | [unsloth/gemma-4-12b-it-GGUF](https://huggingface.co/unsloth/gemma-4-12b-it-GGUF) (Files and versions) | Apache 2.0 |
-   | Gemma 4 E4B instruct (optional) | Light model for weaker machines | `gemma-4-E4B-it-Q4_0.gguf` | 4.8 GB | [unsloth/gemma-4-E4B-it-GGUF](https://huggingface.co/unsloth/gemma-4-E4B-it-GGUF) | Apache 2.0 |
+   | Gemma 4 E4B instruct QAT (optional) | Light model for weaker machines | `gemma-4-E4B-it-qat-UD-Q4_K_XL.gguf` | 4.2 GB | [unsloth/gemma-4-E4B-it-qat-GGUF](https://huggingface.co/unsloth/gemma-4-E4B-it-qat-GGUF) | Apache 2.0 |
    | EmbeddingGemma 300M | Finding memories by meaning | `embeddinggemma-300M-Q8_0.gguf` | 334 MB | [ggml-org/embeddinggemma-300M-GGUF](https://huggingface.co/ggml-org/embeddinggemma-300M-GGUF) | [Gemma Terms of Use](https://ai.google.dev/gemma/terms) |
 
    - **Chat model:** the plugin is tested with the 12B IQ4_XS file (about 7 GB of VRAM with an 8192-token context). Only Gemma 4 models work (E2B, E4B, 12B and their fine-tunes): the prompts are made for them. Another model does not load, and **Get Model Error** says why.
-   - **Light chat model:** for players whose GPU cannot hold the chat model (see *Which model loads* below).
+   - **Light chat model:** for players whose GPU cannot hold the chat model (see *Which model loads* below). Use the QAT file: Google trained it for 4-bit files, and it finds more of the NPCs' memories than the ordinary E4B files, at the same speed.
 3. Put the files in `<Project>/Saved/LineageAI/Models/`. A full path also works if you keep them elsewhere.
 4. Open **Project Settings → Plugins → LineageAI Settings → Model**:
    - set **Chat Model** to the chat model's file name;
@@ -81,7 +81,7 @@ Expert options (backend, threads, flash attention, KV cache type) are under **Ad
 |---|---|---|
 | **Gpu** | The whole model fits in free VRAM | Replies start within about a second. |
 | **Hybrid** | Only part of the model fits; the rest runs on the CPU | Prompts are still read quickly. Replies are written at CPU speed for the CPU's share of the layers, so every layer that fits on the GPU helps. Keep **GPU Layer Count** at -1, which uses as many layers as fit. |
-| **Cpu** | No usable GPU, or GPU Layer Count 0 | Slow with a 12B model (about 33 s per reply); set a **Light Chat Model** for these players. |
+| **Cpu** | No usable GPU, or GPU Layer Count 0 | Slow with a 12B model (about 13–22 s per reply); set a **Light Chat Model** for these players. |
 
 An **integrated GPU** (the graphics built into the processor) shares the system memory and is usually slower than the CPU: on a Ryzen desktop, the light model wrote 7 tokens per second there and 17 on the CPU. With **GPU Backend** on Auto, the plugin skips an integrated GPU and runs on the CPU. With **GPU Backend** set to Vulkan, it uses the integrated GPU, with the **Light Chat Model**.
 
@@ -91,8 +91,8 @@ When the model runs on the CPU, in whole or in part, the plugin saves CPU time i
 
 Before each reply the model decides whether the line needs a memory lookup, on every placement. This check reads a short question. It takes about:
 - 0.4 s per line in Hybrid placement;
-- 1.5 s with the light model on the CPU;
-- 11 s with the 12B on the CPU.
+- 1–1.5 s with the light model on the CPU;
+- 2.5–6 s with the 12B on the CPU.
 
 ### Which model loads
 With a **Light Chat Model** set, the plugin loads it instead of the **Chat Model** when:
@@ -102,11 +102,13 @@ With a **Light Chat Model** set, the plugin loads it instead of the **Chat Model
 
 The light model's own fit then decides its placement. If the light model's file is missing, the Chat Model loads and the log shows a warning. A **GPU Layer Count** above 0 always loads the Chat Model.
 
-| Player's machine | Chat Model 12B IQ4_XS, Light Chat Model E4B Q4_0 | Light Chat Model empty |
+| Player's machine | Chat Model 12B IQ4_XS, Light Chat Model E4B QAT | Light Chat Model empty |
 |---|---|---|
 | GPU with 12 GB VRAM or more | 12B, Gpu | 12B, Gpu |
 | GPU with 8 GB VRAM | E4B, Gpu (Hybrid if the game itself uses a lot of VRAM) | 12B, Hybrid: replies take a few seconds; needs 32 GB RAM |
-| No usable GPU, or only an integrated one | E4B, Cpu: about 6 s per reply | 12B, Cpu: about 33 s per reply |
+| No usable GPU, or only an integrated one | E4B, Cpu: about 6–8 s per reply | 12B, Cpu: about 13–22 s per reply |
+
+The times were measured on one PC: a Ryzen 5 9600X (6 cores) with 32 GB DDR5-6000 and a GeForce RTX 5060 Ti 16 GB; the 8 GB row was simulated on that card. The lower CPU values are with AVX-512. The higher ones are with AVX2 only, as on a processor without AVX-512 (most Intel processors, Ryzen 5000 and older), which reads prompts more slowly. A processor with fewer cores or slower memory, as in many laptops, takes longer.
 
 The light model finds fewer of the NPC's memories than the 12B, especially for vague questions. **Get Active Chat Model** and **Is Using Light Chat Model** (LLM subsystem) tell you which model loaded.
 
@@ -588,7 +590,7 @@ This is not legal advice; read the licences for your case.
 | NPCs never answer | Was **Start Backend** called, and is **Get Model State** Ready? **Get Model Error** says why the model failed to load. The Output Log shows `[LLM Runtime]` lines with the model file, backend and VRAM. `LineageAI.LLM.Status` prints the current state. |
 | NPCs slide without a walking animation | Tick **Use Acceleration for Paths** in the NPC's Character Movement (search the Details panel for it). Animation Blueprints like the template's play the walk only while the character accelerates; AI movement without this option sets the speed directly. The example's NPC has it ticked. |
 | The example map is not in the Content Browser | Tick **Show Plugin Content** in the Content Browser's **Settings**. |
-| The first start after installing takes up to a minute | Antivirus software (for example Microsoft Defender) checks the plugin's DLLs the first time they load. The log then says `Loading the llama.cpp libraries took … s`. It happens once per new copy of the files: after installing or updating the plugin, and on a player's first start of your game. Later starts take a few seconds. For a shipped game, code-sign your binaries, including the DLLs in `Plugins/LineageAI/Source/ThirdParty/LlamaCpp/Bin`. Signing does not always remove the check, but it helps. Call **Start Backend** early (for example when the main menu opens), so the wait overlaps with the menu. |
+| The first start after installing takes up to a minute | Antivirus software (for example Microsoft Defender) checks the plugin's DLLs the first time they load. The log then says `Loading the llama.cpp libraries took … s`. It happens once per new copy of the files: after installing or updating the plugin, and on a player's first start of your game. Later starts take a few seconds. For a shipped game, code-sign your binaries, including the DLLs in `Plugins/LineageAI/Source/ThirdParty/LlamaCpp/Bin`. Signing does not always remove the check, but it helps. On an NVIDIA RTX 50 card, the first reply after installing or updating also waits about 20 s while the graphics driver prepares the model's GPU code; the driver keeps it, so later starts are fast. Call **Start Backend** early (for example when the main menu opens), so the wait overlaps with the menu. |
 | Packaging fails with "does not look like uproject file but no targets have been found" | The project is Blueprint-only and the plugin is in its `Plugins` folder, where Unreal counts it as on by default and does not build it into the game. Add one C++ class (**Tools → New C++ Class**, any parent, e.g. None) and package again; or install the plugin to the engine through the Epic Games Launcher and enable it in **Edit → Plugins**. |
 | Loading reports "The world in '…' was never finished" | The game was closed while that world was being created (§4). The unfinished save was deleted; start a new world. |
 | A player's AI or model setting is gone after a restart | Call **Save Settings** after the **Set …** nodes. It stores the choice only in a packaged game (in `GameUserSettings.ini`), not in the editor (§1). |

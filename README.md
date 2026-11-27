@@ -39,7 +39,7 @@ The dialogue runs on a local language model through **llama.cpp**, embedded in t
 2. **Download the models** and put them in `<Project>/Saved/LineageAI/Models/`:
    - `gemma-4-12b-it-IQ4_XS.gguf` from [unsloth/gemma-4-12b-it-GGUF](https://huggingface.co/unsloth/gemma-4-12b-it-GGUF) (dialogue, 6.4 GB);
    - `embeddinggemma-300M-Q8_0.gguf` from [ggml-org/embeddinggemma-300M-GGUF](https://huggingface.co/ggml-org/embeddinggemma-300M-GGUF) (finding memories, 334 MB);
-   - optional, for weaker machines: `gemma-4-E4B-it-Q4_0.gguf` from [unsloth/gemma-4-E4B-it-GGUF](https://huggingface.co/unsloth/gemma-4-E4B-it-GGUF).
+   - optional, for weaker machines: `gemma-4-E4B-it-qat-UD-Q4_K_XL.gguf` from [unsloth/gemma-4-E4B-it-qat-GGUF](https://huggingface.co/unsloth/gemma-4-E4B-it-qat-GGUF).
 3. **Set the model:** in **Project Settings → Plugins → LineageAI Settings → Model**, set **Chat Model** to `gemma-4-12b-it-IQ4_XS.gguf`.
 4. **Play the example:** in the Content Browser, tick **Settings → Show Plugin Content**. Then open **LineageAI Content → Example → Maps → L_LineageExample** and press Play. Create a village, walk up to someone and press **E** to talk.
 5. **Build your own world:** the [Tutorial](Tutorial.md) builds a living village in your own project, step by step:
@@ -82,10 +82,10 @@ Questions and bug reports: open an issue at https://github.com/TychoPilot/Lineag
 ## Licenses
 
 The plugin includes:
-- llama.cpp and ggml (MIT);
+- llama.cpp and ggml, v1.1.0 (MIT);
 - SQLite (public domain);
 - the NVIDIA CUDA runtime libraries (CUDA EULA);
-- the Microsoft LLVM OpenMP runtime (Visual Studio redistributable).
+- the LLVM OpenMP runtime (Apache 2.0 with LLVM Exceptions).
 
 The models are not included:
 - Gemma 4 models are licensed under Apache 2.0.

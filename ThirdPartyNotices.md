@@ -6,7 +6,7 @@ LineageAI includes or loads the following third-party software. Each one stays u
 
 ### llama.cpp and ggml
 - **Files:** `Source/ThirdParty/LlamaCpp/Include/*.h`, and in `Source/ThirdParty/LlamaCpp/Bin/`: `llama.dll`, `ggml*.dll`.
-- **Source:** https://github.com/ggml-org/llama.cpp (Windows x64 build of July 2026).
+- **Source:** https://github.com/ggml-org/llama.cpp, release v1.1.0 (Windows x64 build b12774, November 2026).
 - **License:** MIT, also in `Source/ThirdParty/LlamaCpp/LICENSE_llama_cpp.txt`.
 
 ```
@@ -43,10 +43,11 @@ SOFTWARE.
 - **Purpose:** used by the CUDA backend (`ggml-cuda.dll`) on NVIDIA GPUs.
 - **License:** redistributed under the NVIDIA CUDA Toolkit End User License Agreement, which lists these files as redistributable (https://docs.nvidia.com/cuda/eula/). See `Source/ThirdParty/LlamaCpp/NOTICE_NVIDIA_CUDA.txt`.
 
-### Microsoft LLVM OpenMP runtime
-- **File:** `libomp140.x86_64.dll` in `Source/ThirdParty/LlamaCpp/Bin/`.
+### LLVM OpenMP runtime
+- **File:** `libomp.dll` in `Source/ThirdParty/LlamaCpp/Bin/` (shipped with the llama.cpp Windows build).
 - **Purpose:** used by the CPU backend.
-- **License:** redistributable code of Microsoft Visual Studio, under the Visual Studio license terms (https://learn.microsoft.com/visualstudio/releases/2022/redistribution). See `Source/ThirdParty/LlamaCpp/NOTICE_LLVM_OpenMP.txt`.
+- **Source:** https://github.com/llvm/llvm-project (openmp).
+- **License:** Apache License 2.0 with LLVM Exceptions (https://llvm.org/LICENSE.txt). The full text is in `Source/ThirdParty/LlamaCpp/LICENSE_LLVM_OpenMP.txt`.
 
 ## Not included: the language models
 
@@ -55,7 +56,7 @@ The plugin needs model files in GGUF format, and you download them yourself (see
 | Model | File | Download page | License |
 |---|---|---|---|
 | Gemma 4 12B instruct (dialogue) | `gemma-4-12b-it-IQ4_XS.gguf` | https://huggingface.co/unsloth/gemma-4-12b-it-GGUF | Apache License 2.0 (https://ai.google.dev/gemma/docs/gemma_4_license) |
-| Gemma 4 E4B instruct (optional light model) | `gemma-4-E4B-it-Q4_0.gguf` | https://huggingface.co/unsloth/gemma-4-E4B-it-GGUF | Apache License 2.0 |
+| Gemma 4 E4B instruct (optional light model) | `gemma-4-E4B-it-qat-UD-Q4_K_XL.gguf` | https://huggingface.co/unsloth/gemma-4-E4B-it-qat-GGUF | Apache License 2.0 |
 | EmbeddingGemma 300M (finding memories by meaning) | `embeddinggemma-300M-Q8_0.gguf` | https://huggingface.co/ggml-org/embeddinggemma-300M-GGUF | Gemma Terms of Use (https://ai.google.dev/gemma/terms) and Gemma Prohibited Use Policy (https://ai.google.dev/gemma/prohibited_use_policy) |
 
 If you ship a game with these models, you must follow their licenses:

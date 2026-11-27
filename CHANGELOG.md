@@ -26,7 +26,7 @@ For Unreal Engine 5.8 on Windows 64-bit.
   - knowledge assets with audiences, unlock conditions and world flags.
 - **Places:** location markers, directions with distances and landmarks, and a behaviour tree task that lets the model choose where an NPC goes.
 - **Hardware:**
-  - CUDA, Vulkan and CPU backends;
+  - CUDA, Vulkan and CPU backends (llama.cpp v1.1.0);
   - automatic GPU layer fitting;
   - an optional light model for weaker machines;
   - a dedicated GPU is preferred; a PC with only integrated graphics runs on the CPU, which is faster there.
