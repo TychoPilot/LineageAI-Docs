@@ -16,7 +16,7 @@ For Unreal Engine 5.8 on Windows 64-bit.
 - **Conversations:** free-text dialogue with any NPC through a local Gemma 4 model (llama.cpp):
   - streaming replies;
   - a persona read ahead while the player types (Prepare Conversation);
-  - memory lookups prepared while the player reads and types, beside the conversation in the model's cache, so a reply that needs a memory starts sooner (when there is room in VRAM);
+  - the memory check and the memory lookup prepared while the player reads and types, beside the conversation in the model's cache, so every reply starts sooner, most of all on the CPU (when there is room for it in VRAM, or in RAM on the CPU);
   - long conversations condensed in the background; the summary of a conversation the player just left pauses for their next lines.
 - **Memory:**
   - conversations are stored as first-person memories;

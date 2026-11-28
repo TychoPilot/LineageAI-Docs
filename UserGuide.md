@@ -96,12 +96,12 @@ The model shares the graphics card with your game. Work nobody waits for, namely
 - **Console variables:** `LineageAI.LLM.BackgroundGpuShare` (percent, 25 by default; 100 = full speed), `LineageAI.LLM.ChoiceDeadline` (seconds; 0 = no deadline).
 - **Measuring:** every model job's line in the log ends with the game's frames while it ran, for example `Frames=412 longest=12ms >33ms=0 >50ms=0 >100ms=0`. `LineageAI.LLM.LogFrames 1` adds the frame times of every minute, to compare with the time when the model is idle.
 
-Before each reply the model decides whether the line needs a memory lookup, on every placement. This check reads a short question. It takes about:
-- 0.4 s per line in Hybrid placement;
-- 1–1.5 s with the light model on the CPU;
-- 2.5–6 s with the 12B on the CPU.
+Before each reply the model decides whether the line needs a memory lookup, on every placement. This check reads a short question, which the plugin reads while the player types (see below). After the line it takes about:
+- 0.3 s per line in Hybrid placement;
+- 0.3–0.6 s with the light model on the CPU;
+- 1–2.3 s with the 12B on the CPU.
 
-While the player reads a reply and types the next line, the plugin prepares the memory lookup beside the conversation. A reply that needs a memory then starts sooner: with the 12B on CUDA, after about 0.8 s instead of 1.7 s. This needs VRAM on top of the **VRAM Safety Margin**: about 2 GB with the 12B and 0.2 GB with the light model. On the CPU it needs the same amount of RAM. When the room is missing, the lookup is read after the line arrives; everything else works the same.
+While the player reads a reply and types the next line, the plugin prepares the memory check and the memory lookup beside the conversation. Every reply then starts sooner, and one that needs a memory most: with the 12B on CUDA, after about 0.8 s instead of 1.7 s. On the GPU this preparation takes a fraction of a second; on the CPU about 3–5.5 s with the light model and 9–19 s with the 12B. A line sent before it is done waits for the part being read. This needs VRAM on top of the **VRAM Safety Margin**: about 2 GB with the 12B and 0.2 GB with the light model. On the CPU it needs the same amount of RAM. When the room is missing, the check and the lookup are read after the line arrives; everything else works the same.
 
 ### Which model loads
 With a **Light Chat Model** set, the plugin loads it instead of the **Chat Model** when:
