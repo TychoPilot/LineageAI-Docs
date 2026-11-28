@@ -64,7 +64,7 @@ Call **Start Backend** on the LLM subsystem, for example in your Game Instance o
 The settings under **Model** fit most machines as they are:
 - **Context Size** 8192;
 - **GPU Layer Count** -1, which puts as many layers on the GPU as fit;
-- **VRAM Safety Margin** 1536 MB, which is left free for the game. The game's textures and effects keep growing after the model has loaded; raise it if your game has heavy graphics.
+- **VRAM Safety Margin** 1536 MB, which is left free for the game. The plugin measures free VRAM once, when the model loads, and the game's textures and effects keep growing after that. If your game has heavy graphics, raise the margin to about what your levels need beyond the screen where **Start Backend** runs, or call **Start Backend** once the first level has loaded.
 
 Expert options (backend, threads, flash attention, KV cache type) are under **Advanced**.
 
@@ -87,7 +87,14 @@ An **integrated GPU** (the graphics built into the processor) shares the system 
 
 When the model runs on the CPU, in whole or in part, the plugin saves CPU time in two ways:
 - conversations read prompts with every core;
-- on CPU only, NPCs choose destinations from your data without the model.
+- NPCs choose destinations from your data without the model (in Hybrid placement such a choice held up the game's frames).
+
+### The model and the game's frames
+The model shares the graphics card with your game. Work nobody waits for, namely NPC choices and summaries of past conversations, therefore runs in small pieces with a pause after each, and takes at most a quarter of the GPU's time. The game's frames keep going in between; the work itself takes several times longer (an NPC choice about 1.5 s instead of 0.2 s, a summary 15–30 s instead of 4–8 s, on the PC below).
+- **Full speed when something waits:** the player talks to the NPC whose summary is still running, the game skips time, or it saves. Conversation replies always run at full speed.
+- **A deadline for NPC choices:** a choice that waits longer than 10 seconds for the model (for example while a conversation is open, when choices do not run) is decided from your data, as on the CPU.
+- **Console variables:** `LineageAI.LLM.BackgroundGpuShare` (percent, 25 by default; 100 = full speed), `LineageAI.LLM.ChoiceDeadline` (seconds; 0 = no deadline).
+- **Measuring:** every model job's line in the log ends with the game's frames while it ran, for example `Frames=412 longest=12ms >33ms=0 >50ms=0 >100ms=0`. `LineageAI.LLM.LogFrames 1` adds the frame times of every minute, to compare with the time when the model is idle.
 
 Before each reply the model decides whether the line needs a memory lookup, on every placement. This check reads a short question. It takes about:
 - 0.4 s per line in Hybrid placement;
@@ -248,7 +255,7 @@ The easiest way is the **"… And Wait"** nodes. Each one starts the operation a
 |---|---|
 | **Start New Simulation And Wait** | Creates a new save from your world data asset's defaults plus the overrides you tick. It generates *Founder Families* couples and simulates *Simulation Years* of history: births, marriages, deaths and inherited traits. |
 | **Load Simulation And Wait** | Loads a save. Leave **Save Name** empty for the Database subsystem's **Active Save Name**. The world data asset is found from the save, or you pass one. |
-| **Save Simulation And Wait** | Writes everything that changed since the last save. If the player has just walked away from a conversation, the NPC's memory of it is written first, so it is in the save (on a GPU this adds a second or two). |
+| **Save Simulation And Wait** | Writes everything that changed since the last save, into the save the world was started or loaded from (leave **Save Name** empty for it). Another save name fails, since that file would get only the changes; to keep a copy of a world, copy its file in `Saved/LineageAI/DB`. If the player has just walked away from a conversation, the NPC's memory of it is written first, so it is in the save (on a GPU this adds a second or two). |
 | **Advance Time And Wait** | Simulates whole years, e.g. for a time skip. It fires no per-character events; see §9. A conversation the player has just left is written to memory first. |
 
 The same operations exist as plain functions on the Population subsystem:
@@ -268,9 +275,9 @@ The operations run in the background, one after another. While **Is Busy** is tr
 - **During a load or save:** the game finishes the database work first (usually well under a second, a few seconds for very large worlds).
 - **While the model loads:** the load stops, and the game closes normally.
 
-A save is one SQLite file in `Saved/LineageAI/DB/`. For a load menu:
+A save is one SQLite file in `Saved/LineageAI/DB/`, with an empty `<save>.db-journal` beside it: if the game crashes while it writes, the journal returns the save to its last complete state the next time it opens. For a load menu:
 - **Get Save Files** lists the saves;
-- **Delete Save File** removes one.
+- **Delete Save File** removes one (and its journal). To copy or back up a world, copy its `.db` file while the game is closed.
 
 After each world creation and time skip, the Output Log shows how long it took, for example `[Simulation] 50 year(s) simulated in 2.1 s, saved in 0.8 s: 10213 living, 2950 died.`
 
@@ -401,6 +408,8 @@ For distances, place a **Lineage Location Actor** in the level for each place:
 - **Category Source**: your world data asset.
 - **Location Category**: the place's display name.
 - **Location ID**: a unique ID. For homes, this is the ID stored in the character's custom data (e.g. `HomeID = House_03`).
+
+Markers in streaming levels and World Partition cells count from the moment their level is loaded, and stop counting when it unloads.
 
 When the player asks the way:
 - **Distance:** the NPC is told how far the place is from where it stands. The scale goes from "you are there" through "a short walk" and "a few minutes' walk" to "a long walk" and "far away".
@@ -602,7 +611,7 @@ This is not legal advice; read the licences for your case.
 | The model loads on the CPU and is slow | The log shows `Backend=CPU`. Update the GPU driver, or set **GPU Backend** to Vulkan under Advanced. Free VRAM: the editor and the game share it; lower graphics settings help too. |
 | Out of VRAM | Lower **Context Size** (6144), use a smaller quantization, or set **GPU Layer Count** to a number below the model's layer count. |
 | The game lags heavily once the AI model is ready | Video memory is full: Task Manager → Performance → GPU shows *Dedicated GPU memory* near its limit. The model, the editor, the running game and other programs share it; when it is full, Windows moves graphics data to normal memory, and the game and the replies slow down. Close other programs that use the GPU, set **Chat Model** to the light model (E4B) while you work in the editor, or raise **VRAM Safety Margin** (for example to 3072 MB): Auto then keeps some layers on the CPU, so replies are slower but the game runs smoothly. |
-| The game stutters while NPCs choose where to go or a conversation is summarised | **Get Model Placement** says Hybrid: part of the model runs on the CPU, next to the game, and reading a prompt then holds up the game's frames. Free VRAM so the whole model fits: lower graphics settings, close other programs that use the GPU, or set a **Light Chat Model** (about 3.5 GB of VRAM on top of the **VRAM Safety Margin**). |
+| The game stutters while NPCs choose where to go or a conversation is summarised | The log lines `[LLM] Job#… Low_Goal` (choices) and `Medium_Summary` (summaries) end with the frames while they ran: many over 33 ms confirm it. Lower `LineageAI.LLM.BackgroundGpuShare` (for example to 10), so this work takes less of the GPU's time. If **Get Model Placement** says Hybrid, free VRAM so the whole model fits: lower graphics settings, close other programs that use the GPU, or set a **Light Chat Model** (about 3.5 GB of VRAM on top of the **VRAM Safety Margin**). |
 | Slow replies in Hybrid or Cpu placement | Call **Prepare Conversation** when the chat opens. Close other programs that use VRAM, so more layers fit on the GPU. For CPU-only players, set a **Light Chat Model**. |
 | NPCs answer in English although the player writes another language | The prompts are in English, so NPCs mostly answer in English. Support for other dialogue languages is planned after 1.0. |
 | An NPC invents facts | Check that the fact is really in a description, memory or knowledge entry. `LineageAI.Memory.LogRecall 1` logs what the NPC looked up for each line, and `LineageAI.LLM.LogPrompts 1` logs the full prompts. |

@@ -299,7 +299,7 @@ Note: On Async Operation Finished reports Load when done. Or use Load Simulation
 
 | Input | Type | Description |
 |---|---|---|
-| Save Name | String | The save's file name in Saved/LineageAI/DB, usually the one you started or loaded. |
+| Save Name | String | The save the world was started or loaded from; empty for that save. Another name fails (a save writes only what changed, so it must go into the file that holds the rest); to keep a copy, copy the file in Saved/LineageAI/DB. |
 
 Note: A conversation the player just stepped away from is archived first, and the save waits until its memory is stored (a second or two on the GPU), so the save contains it. On Async Operation Finished reports Save when done. Or use Save Simulation And Wait.
 
@@ -845,7 +845,7 @@ Saves everything that changed and continues when the save is written. A conversa
 
 | Input | Type | Description |
 |---|---|---|
-| Save Name | String | The save's file name in Saved/LineageAI/DB, usually the one you started or loaded. |
+| Save Name | String | The save the world was started or loaded from; empty for that save. Another name fails: a save writes only what changed, so it must go into the file that holds the rest. To keep a copy, copy the file in Saved/LineageAI/DB. |
 
 | Output | Type | Description |
 |---|---|---|
@@ -1499,7 +1499,7 @@ The Context Size setting, in tokens.
 
 *Callable* · menu: LineageAI › Settings
 
-Changes Context Size. Takes effect at the next Start Backend; Save Settings keeps it for the next start.
+Changes Context Size (2048 to 131072; other values are clamped). Takes effect at the next Start Backend; Save Settings keeps it for the next start.
 
 | Input | Type | Description |
 |---|---|---|
@@ -1539,7 +1539,7 @@ The Thread Count setting (0 = chosen from the machine's cores).
 
 *Callable* · menu: LineageAI › Settings
 
-Changes Thread Count. Takes effect at the next Start Backend; Save Settings keeps it.
+Changes Thread Count (0 to 32). Takes effect at the next Start Backend; Save Settings keeps it.
 
 | Input | Type | Description |
 |---|---|---|
@@ -2294,7 +2294,7 @@ Where the dialogue model runs. GpuLayerCount -1 puts as much on the GPU as fits,
 |---|---|
 | NotLoaded | No model is loaded (Start Backend not called yet, still loading, failed or stopped). |
 | Gpu | Every layer on the GPU: full speed. |
-| Hybrid | Split between GPU and CPU: replies are written at CPU speed for the CPU's share of the layers. |
+| Hybrid | Split between GPU and CPU: replies are written at CPU speed for the CPU's share of the layers; NPCs choose destinations without the model. |
 | Cpu | CPU only: slow; NPCs choose destinations without the model and recall decides without it. |
 
 ### Lineage Model State

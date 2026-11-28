@@ -25,13 +25,14 @@ For Unreal Engine 5.8 on Windows 64-bit.
 - **Secrets and quest knowledge:**
   - shareable, private and secret memories;
   - knowledge assets with audiences, unlock conditions and world flags.
-- **Places:** location markers, directions with distances and landmarks, and a behaviour tree task that lets the model choose where an NPC goes.
+- **Places:** location markers (also in streaming levels and World Partition cells), directions with distances and landmarks, and a behaviour tree task that lets the model choose where an NPC goes (from your data when the model is not entirely on the GPU, or when a choice waits longer than 10 s).
 - **Hardware:**
   - CUDA, Vulkan and CPU backends (llama.cpp v1.1.0);
   - automatic GPU layer fitting, by the weights that actually go to the GPU (the light model's embedding tables stay in system memory);
+  - background work (NPC choices, summaries of past conversations) takes at most a quarter of the GPU's time, so the game's frames keep going; it runs at full speed as soon as the player, a time skip or a save waits for it, and the log shows the game's frames for every model job;
   - an optional light model for weaker machines;
   - a dedicated GPU is preferred; a PC with only integrated graphics runs on the CPU, which is faster there.
-- **Saves:** one SQLite file per world; a game closed during world creation leaves no half-made world behind.
+- **Saves:** one SQLite file per world; a game closed during world creation leaves no half-made world behind, and a game that crashes while it writes keeps its last complete save.
 - **Blueprint API:**
   - subsystems for population, memory, model, saves and locations;
   - model settings players can change and keep (Save Settings stores them in the player's GameUserSettings.ini);
