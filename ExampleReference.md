@@ -631,7 +631,7 @@ ROOT
           ◆ Blackboard Based Condition  (BasicOperation = NotSet; BlackboardKey = IsTalking; FlowAbortMode = Self)
             Travel
               ◆ Blackboard Based Condition  (BlackboardKey = TargetLocation)
-                Move To  (AcceptableRadius = (DefaultValue=10.000000); BlackboardKey = RandomizedTargetPoint)
+                Move To  (AcceptableRadius = (DefaultValue=50.000000); BlackboardKey = RandomizedTargetPoint)
                 Arrive At Goal  (CurrentGoalBlackboardKey = CurrentGoal; TargetLocationBlackboardKey = TargetLocation)
                 Wait  (WaitTime = (DefaultValue=180.000000); RandomDeviation = (DefaultValue=60.000000))
             Idle

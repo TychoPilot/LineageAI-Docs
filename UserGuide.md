@@ -90,10 +90,11 @@ When the model runs on the CPU, in whole or in part, the plugin saves CPU time i
 - NPCs choose destinations from your data without the model (in Hybrid placement such a choice held up the game's frames).
 
 ### The model and the game's frames
-The model shares the graphics card with your game. Work nobody waits for, namely NPC choices and summaries of past conversations, therefore runs in small pieces with a pause after each, and takes at most a quarter of the GPU's time. The game's frames keep going in between; the work itself takes several times longer (an NPC choice about 1.5 s instead of 0.2 s, a summary 15–30 s instead of 4–8 s, on the PC below).
+The model shares the graphics card with your game. Work nobody waits for, namely NPC choices and summaries of past conversations, therefore runs in small pieces with a short pause after each (at most 50 ms), so the game's frames keep going in between. On a fast card the work then takes about a quarter of the GPU's time. On a slower one, where a piece takes longer than the pause, it takes about half (Radeon RX 5700 XT). The work itself takes several times longer: an NPC choice about 1.5–2.5 s instead of 0.2–0.4 s, a summary 10–30 s instead of 4–8 s.
 - **Full speed when something waits:** the player talks to the NPC whose summary is still running, the game skips time, or it saves. Conversation replies always run at full speed.
+- **Reading ahead in pieces:** what the plugin reads while the player types (see below) goes to the GPU in pieces of 256 tokens, so the game's frames get the GPU in between. On the RX 5700 XT one batch of about 500 tokens made most frames slower than 33 ms while it ran.
 - **A deadline for NPC choices:** a choice that waits longer than 10 seconds for the model (for example while a conversation is open, when choices do not run) is decided from your data, as on the CPU.
-- **Console variables:** `LineageAI.LLM.BackgroundGpuShare` (percent, 25 by default; 100 = full speed), `LineageAI.LLM.ChoiceDeadline` (seconds; 0 = no deadline).
+- **Console variables:** `LineageAI.LLM.BackgroundGpuShare` (percent, 25 by default; 100 = full speed), `LineageAI.LLM.ChoiceDeadline` (seconds; 0 = no deadline), `LineageAI.LLM.ReadAheadPieces` (1 by default; 0 = one batch).
 - **Measuring:** every model job's line in the log ends with the game's frames while it ran, for example `Frames=412 longest=12ms >33ms=0 >50ms=0 >100ms=0`. `LineageAI.LLM.LogFrames 1` adds the frame times of every minute, to compare with the time when the model is idle.
 
 Before each reply the model decides whether the line needs a memory lookup, on every placement. This check reads a short question, which the plugin reads while the player types (see below). After the line it takes about:
@@ -101,7 +102,7 @@ Before each reply the model decides whether the line needs a memory lookup, on e
 - 0.3–0.6 s with the light model on the CPU;
 - 1–2.3 s with the 12B on the CPU.
 
-While the player reads a reply and types the next line, the plugin prepares the memory check and the memory lookup beside the conversation. Every reply then starts sooner, and one that needs a memory most: with the 12B on CUDA, after about 0.8 s instead of 1.7 s. On the GPU this preparation takes a fraction of a second; on the CPU about 3–5.5 s with the light model and 9–19 s with the 12B. A line sent before it is done waits for the part being read. This needs VRAM on top of the **VRAM Safety Margin**: about 2 GB with the 12B and 0.2 GB with the light model. On the CPU it needs the same amount of RAM. When the room is missing, the check and the lookup are read after the line arrives; everything else works the same.
+While the player reads a reply and types the next line, the plugin prepares the memory check and the memory lookup beside the conversation. Every reply then starts sooner, and one that needs a memory most: with the 12B on CUDA, after about 0.8 s instead of 1.7 s. On the GPU this preparation takes a fraction of a second. On the CPU it takes about 3–5.5 s with the light model and 9–19 s with the 12B on a Ryzen 5 9600X, and about 13 s with the light model on a Ryzen 5 3600. A line sent before it is done waits for the memory check's part. The lookup's part stops, keeps what it has read, and is finished only if the line needs a lookup. This needs VRAM on top of the **VRAM Safety Margin**: about 2 GB with the 12B and 0.2 GB with the light model. On the CPU it needs the same amount of RAM. When the room is missing, the check and the lookup are read after the line arrives; everything else works the same.
 
 ### Which model loads
 With a **Light Chat Model** set, the plugin loads it instead of the **Chat Model** when:
@@ -114,12 +115,16 @@ The light model's own fit then decides its placement. If the light model's file 
 | Player's machine | Chat Model 12B IQ4_XS, Light Chat Model E4B QAT | Light Chat Model empty |
 |---|---|---|
 | GPU with 12 GB VRAM or more | 12B, Gpu | 12B, Gpu |
-| GPU with 8 GB VRAM | E4B, Gpu (Hybrid if the game itself uses a lot of VRAM) | 12B, Hybrid: replies take a few seconds; needs 32 GB RAM |
-| No usable GPU, or only an integrated one | E4B, Cpu: about 4–5 s per reply | 12B, Cpu: about 9–14 s per reply |
+| GPU with 8 GB VRAM | E4B, Gpu (Hybrid if the game itself uses a lot of VRAM): about 1 s per reply | 12B, Hybrid: about 8 s per reply; needs 32 GB RAM |
+| No usable GPU, or only an integrated one | E4B, Cpu: about 4–5 s per reply (Ryzen 5 9600X), 7 s (Ryzen 5 3600) | 12B, Cpu: about 9–14 s per reply (Ryzen 5 9600X), 36 s (Ryzen 5 3600) |
 
-The times were measured on one PC: a Ryzen 5 9600X (6 cores) with 32 GB DDR5-6000 and a GeForce RTX 5060 Ti 16 GB; the 8 GB row was simulated on that card. The lower CPU values are with AVX-512. The higher ones are with AVX2 only, as on a processor without AVX-512 (most Intel processors, Ryzen 5000 and older), which reads prompts more slowly. A processor with fewer cores or slower memory, as in many laptops, takes longer.
+The times were measured with the test runner, without a game running, on two PCs:
+- **Ryzen 5 9600X** (6 cores, AVX-512), 32 GB DDR5-6000, GeForce RTX 5060 Ti 16 GB. Its lower CPU values are with AVX-512, the higher ones with AVX2 only.
+- **Ryzen 5 3600** (6 cores, AVX2), 16 GB, Radeon RX 5700 XT 8 GB (Vulkan): the 8 GB row; the 12B in Hybrid had 24 of its 49 layers on the GPU.
 
-The CPU times assume the player takes a few seconds to read the reply and type the next line. Meanwhile the plugin prepares the memory lookup: about 2–4 s with the light model, 6–15 s with the 12B. A line sent before that is done waits for the rest.
+A processor without AVX-512 (most Intel processors, Ryzen 5000 and older) reads prompts more slowly; one with fewer cores or slower memory, as in many laptops, takes longer. In the example game on the Ryzen 5 3600, the first words came after about 0.3 s on the GPU (1 s when the NPC looked something up), and after 2–2.5 s on the CPU (about 7 s with a lookup).
+
+The CPU times assume the player takes a few seconds to read the reply and type the next line, while the plugin prepares the memory check and the lookup (see *The model and the game's frames*). A line sent sooner waits for part of that.
 
 The light model finds fewer of the NPC's memories than the 12B, especially for vague questions. **Get Active Chat Model** and **Is Using Light Chat Model** (LLM subsystem) tell you which model loaded.
 
@@ -335,6 +340,8 @@ Each NPC's prompt has the following sections:
 On every turn the NPC also gets a short private note: the time, where it is, and what it recalls for this line. A conversation is self-contained: what happens in the world while it lasts reaches the NPC afterwards.
 
 ### How long NPCs remember the player
+**Within one long conversation:** when the conversation outgrows the model's context, the oldest exchanges become the NPC's notes. The notes keep the player's name, the first 4 things the player said about themselves (usually the introduction) and the 8 newest. A test of 500 lines with one NPC broke nothing, and replies came as fast at line 500 as at line 1. Deep in such a conversation the 12B sometimes starts writing its own thoughts after an answer ("/thought"). The plugin cuts the reply there, so the player never sees them and the NPC does not pick up the habit. The log then says `the reply began writing the model's thoughts`.
+
 NPCs forget the player over time, and slower the better they know them. Every conversation adds to the NPC's familiarity with the player:
 - **Length:** under 5 exchanges 0.5; 5 to 9 exchanges 1; 10 to 19 exchanges 2; 20 or more 3.
 - **Same day:** coming back the same day counts half.
@@ -367,7 +374,9 @@ When the player asks about something, the NPC works out what the line is about a
 - **a place**: "where is the mill?";
 - **a topic**: searched by meaning with EmbeddingGemma.
 
-What it finds goes into the private note, at most **Max Recall Note Chars** (480 by default).
+The newest conversations with the player are in the NPC's prompt anyway (**Max Past Conversations In Prompt**, 3 by default). Older ones are found by meaning, and the lookup is shown their sentences that share words with the player's line first, so a detail from months ago can still be found.
+
+What it finds goes into the private note, at most **Max Recall Note Chars** (480 by default). A memory that does not fit whole gives its best-matching sentences to the room left.
 - **No invented facts:** the NPC answers from that note and doesn't invent the rest.
 - **Nothing found:** questions it has no memory for get an honest "I don't know".
 - **Small talk** skips this step and costs nothing extra.
@@ -402,7 +411,7 @@ NPCs know the places in the world data asset's **Locations**:
 - every public place;
 - their own private place (their home, linked through custom data such as `HomeID`).
 
-They describe a place only from its description. Asked about a place that does not exist ("the old mill road"), they say they don't know it.
+They describe a place only from its description. Asked about a place that does not exist ("the old mill road"), they say they don't know it. A place asked about with its words in another order or with one word more or less ("the square market", "the market") is still found. They don't deny the player's own places ("my cottage", "the field I bought"), the village itself ("this town"), or a place from their past conversations with the player.
 
 For distances, place a **Lineage Location Actor** in the level for each place:
 - **Category Source**: your world data asset.
@@ -499,6 +508,15 @@ The result goes into the blackboard:
 **Spreading a crowd:** to spread NPCs over a square instead of one spot, give the place an **Arrival Radius** (world data asset → Locations, advanced). The task then writes a random reachable point within that distance of the marker to its **Target Vector** key, and your **Move To** should use that key. With 0, every NPC walks to the marker itself.
 
 **Arriving:** **Arrive At Goal** marks the NPC as arrived, which records the visit for the day digest.
+- **Crowded places:** give **Move To** an **Acceptable Radius** of about 50 cm, so an NPC whose point another NPC already stands on stops beside it.
+- **Failed moves:** a move that fails within 1 m outside the place's Arrival Radius still counts as arrived. One that ends farther away logs `did not reach`, and the NPC decides again.
+
+**How many NPCs:** every NPC in the level asks the model where to go next, about every 3–4 minutes with the example's Goals settings.
+- **The model's share:** with 32 NPCs, the light model on a Radeon RX 5700 XT spent 30–50 % of its time on these choices, which leaves room for about two to three times as many.
+- **Beyond that:** more choices wait past the 10-second deadline and come from your data alone, so NPCs still go somewhere sensible.
+- **Conversations:** they don't get slower. The player's line stops a running choice at once.
+- **Actors:** each NPC in the level also costs frame time for its movement and animation, like any character.
+- **The rest of the population** lives on in the simulation without an actor. The example's spawner puts 32 in the level (**Initial Population Size**) and allows up to 150 (**Max Population Size**, for the database browser's Spawn button).
 
 Tune both tasks in the world data asset's **Goals** section; turn off **Use LLM** to let NPCs choose from your data alone. Your behaviour tree decides what an NPC in a conversation does; the component's **Is in Conversation** tells you.
 
@@ -521,7 +539,7 @@ The NPC needs a Character with a **LineageAI Character Component**, an AI contro
 Selector
 ├─ Selector "Active NPC Behavior"   ◆ Blackboard: IsTalking Is Not Set (Observer aborts: Self)
 │  ├─ Sequence "Travel"             ◆ Blackboard: TargetLocation Is Set
-│  │     Move To (RandomizedTargetPoint) → Arrive At Goal → Wait 180 s ± 60
+│  │     Move To (RandomizedTargetPoint, Acceptable Radius 50) → Arrive At Goal → Wait 180 s ± 60
 │  ├─ Sequence "Idle"               ◆ Blackboard: CurrentGoal Is Equal To "Idle"
 │  │     Wait Blackboard Time (IdleSeconds) → Set String Key (CurrentGoal, empty)
 │  └─ Sequence "Pick New Goal"
@@ -604,6 +622,7 @@ This is not legal advice; read the licences for your case.
 | NPCs slide without a walking animation | Tick **Use Acceleration for Paths** in the NPC's Character Movement (search the Details panel for it). Animation Blueprints like the template's play the walk only while the character accelerates; AI movement without this option sets the speed directly. The example's NPC has it ticked. |
 | The example map is not in the Content Browser | Tick **Show Plugin Content** in the Content Browser's **Settings**. |
 | The first start after installing takes up to a minute | Antivirus software (for example Microsoft Defender) checks the plugin's DLLs the first time they load. The log then says `Loading the llama.cpp libraries took … s`. It happens once per new copy of the files: after installing or updating the plugin, and on a player's first start of your game. Later starts take a few seconds. For a shipped game, code-sign your binaries, including the DLLs in `Plugins/LineageAI/Source/ThirdParty/LlamaCpp/Bin`. Signing does not always remove the check, but it helps. On an NVIDIA RTX 50 card, the first reply after installing or updating also waits about 20 s while the graphics driver prepares the model's GPU code; the driver keeps it, so later starts are fast. Call **Start Backend** early (for example when the main menu opens), so the wait overlaps with the menu. |
+| Windows Firewall asks for network access when the game starts | The request comes from Unreal Engine, not from LineageAI: every Development build listens for the Unreal Insights profiler on a network port. Click **Cancel**; everything works the same. Shipping builds don't do it, and LineageAI does not use the network. |
 | Packaging fails with "does not look like uproject file but no targets have been found" | The project is Blueprint-only and the plugin is in its `Plugins` folder, where Unreal counts it as on by default and does not build it into the game. Add one C++ class (**Tools → New C++ Class**, any parent, e.g. None) and package again; or install the plugin to the engine through the Epic Games Launcher and enable it in **Edit → Plugins**. |
 | Loading reports "The world in '…' was never finished" | The game was closed while that world was being created (§4). The unfinished save was deleted; start a new world. |
 | A player's AI or model setting is gone after a restart | Call **Save Settings** after the **Set …** nodes. It stores the choice only in a packaged game (in `GameUserSettings.ini`), not in the editor (§1). |
@@ -611,7 +630,7 @@ This is not legal advice; read the licences for your case.
 | The model loads on the CPU and is slow | The log shows `Backend=CPU`. Update the GPU driver, or set **GPU Backend** to Vulkan under Advanced. Free VRAM: the editor and the game share it; lower graphics settings help too. |
 | Out of VRAM | Lower **Context Size** (6144), use a smaller quantization, or set **GPU Layer Count** to a number below the model's layer count. |
 | The game lags heavily once the AI model is ready | Video memory is full: Task Manager → Performance → GPU shows *Dedicated GPU memory* near its limit. The model, the editor, the running game and other programs share it; when it is full, Windows moves graphics data to normal memory, and the game and the replies slow down. Close other programs that use the GPU, set **Chat Model** to the light model (E4B) while you work in the editor, or raise **VRAM Safety Margin** (for example to 3072 MB): Auto then keeps some layers on the CPU, so replies are slower but the game runs smoothly. |
-| The game stutters while NPCs choose where to go or a conversation is summarised | The log lines `[LLM] Job#… Low_Goal` (choices) and `Medium_Summary` (summaries) end with the frames while they ran: many over 33 ms confirm it. Lower `LineageAI.LLM.BackgroundGpuShare` (for example to 10), so this work takes less of the GPU's time. If **Get Model Placement** says Hybrid, free VRAM so the whole model fits: lower graphics settings, close other programs that use the GPU, or set a **Light Chat Model** (about 3.5 GB of VRAM on top of the **VRAM Safety Margin**). |
+| The game stutters while NPCs choose where to go or a conversation is summarised | The log lines `[LLM] Job#… Low_Goal` (choices) and `Medium_Summary` (summaries) end with the frames while they ran: many over 33 ms confirm it. Lower `LineageAI.LLM.BackgroundGpuShare` (for example to 10), so this work takes less of the GPU's time. That helps on a fast card; on a slower one the job lines show `pause=` of about 50 ms per piece, the longest pause, and lowering the share changes little. There a smaller `LineageAI.LLM.BackgroundPiece` (16 by default, for example 8) shortens each piece. If **Get Model Placement** says Hybrid, free VRAM so the whole model fits: lower graphics settings, close other programs that use the GPU, or set a **Light Chat Model** (about 3.5 GB of VRAM on top of the **VRAM Safety Margin**). |
 | Slow replies in Hybrid or Cpu placement | Call **Prepare Conversation** when the chat opens. Close other programs that use VRAM, so more layers fit on the GPU. For CPU-only players, set a **Light Chat Model**. |
 | NPCs answer in English although the player writes another language | The prompts are in English, so NPCs mostly answer in English. Support for other dialogue languages is planned after 1.0. |
 | An NPC invents facts | Check that the fact is really in a description, memory or knowledge entry. `LineageAI.Memory.LogRecall 1` logs what the NPC looked up for each line, and `LineageAI.LLM.LogPrompts 1` logs the full prompts. |

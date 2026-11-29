@@ -224,7 +224,7 @@ The blackboard is the behaviour tree's memory.
       │    ◆ Blackboard decorator: IsTalking — Key Query: Is Not Set — Observer aborts: Self
       │  ├─ Sequence  "Travel"
       │  │    ◆ Blackboard decorator: TargetLocation — Key Query: Is Set
-      │  │  ├─ Move To          (Blackboard Key: RandomizedTargetPoint; Acceptable Radius: 10)
+      │  │  ├─ Move To          (Blackboard Key: RandomizedTargetPoint; Acceptable Radius: 50)
       │  │  ├─ Arrive At Goal   (Current Goal Blackboard Key: CurrentGoal; Target Location Blackboard Key: TargetLocation)
       │  │  └─ Wait             (Wait Time: 180; Random Deviation: 60)
       │  ├─ Sequence  "Idle"
