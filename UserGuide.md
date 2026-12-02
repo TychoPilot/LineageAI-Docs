@@ -64,7 +64,7 @@ Call **Start Backend** on the LLM subsystem, for example in your Game Instance o
 The settings under **Model** fit most machines as they are:
 - **Context Size** 8192;
 - **GPU Layer Count** -1, which puts as many layers on the GPU as fit;
-- **VRAM Safety Margin** 1536 MB, which is left free for the game. The plugin measures free VRAM once, when the model loads, and the game's textures and effects keep growing after that. If your game has heavy graphics, raise the margin to about what your levels need beyond the screen where **Start Backend** runs, or call **Start Backend** once the first level has loaded.
+- **VRAM Safety Margin** 1536 MB, which is left free for the game. The plugin measures free VRAM once, when the model loads, and the game's textures and effects keep growing after that. If your game has heavy graphics, raise the margin to about what your levels need beyond the screen where **Start Backend** runs, or call **Start Backend** once the first level has loaded (see *Games with heavy graphics* below).
 
 Expert options (backend, threads, flash attention, KV cache type) are under **Advanced**.
 
@@ -127,6 +127,17 @@ A processor without AVX-512 (most Intel processors, Ryzen 5000 and older) reads 
 The CPU times assume the player takes a few seconds to read the reply and type the next line, while the plugin prepares the memory check and the lookup (see *The model and the game's frames*). A line sent sooner waits for part of that.
 
 The light model finds fewer of the NPC's memories than the 12B, especially for vague questions. **Get Active Chat Model** and **Is Using Light Chat Model** (LLM subsystem) tell you which model loaded.
+
+### Games with heavy graphics
+The times above were measured beside the example village, which needs little of the GPU. In a game with detailed levels the plugin adapts on its own:
+- **VRAM:** the **VRAM Safety Margin** stays free for the game. When the Chat Model does not fit entirely in the rest, the plugin loads the **Light Chat Model**; with even less room, part of the model runs on the CPU (Hybrid), or all of it. Replies take longer, but the plugin does not take the game's share.
+- **GPU time:** NPC choices and summaries take only a share of the GPU's time, and reading ahead goes in pieces (see *The model and the game's frames*). Only a reply runs at full speed, because the player waits for it: in a game limited by the GPU, the frames slow a little for the second or two a reply takes. In the example village rendered at 200 % (limited by the GPU, about 100 fps), with 6, 5 or 2 GB of VRAM left for the model, choices and summaries made no frame slower than 33 ms.
+
+For your game:
+1. Compare the **Dedicated GPU memory** in the Windows Task Manager (*Performance → GPU*) on the screen where **Start Backend** runs and in your heaviest level. Raise the **VRAM Safety Margin** by the difference, or call **Start Backend** once the first level has loaded. Otherwise the game's later textures may not fit: Windows then moves memory to system RAM and the frames slow down, and in the worst case the game ends with a D3D12 error.
+2. **Get Model Placement** tells you where the model ended up.
+3. If replies cost too many frames, set a **Light Chat Model**, or offer players the CPU (**Set GPU Layer Count** 0: no GPU load, about 4–7 s per reply with the light model).
+4. The log's frame values (see *The model and the game's frames*) show the effect in your game; `LineageAI.LLM.BackgroundGpuShare` lowers the share of the background work.
 
 ---
 
@@ -411,7 +422,7 @@ NPCs know the places in the world data asset's **Locations**:
 - every public place;
 - their own private place (their home, linked through custom data such as `HomeID`).
 
-They describe a place only from its description. Asked about a place that does not exist ("the old mill road"), they say they don't know it. A place asked about with its words in another order or with one word more or less ("the square market", "the market") is still found. They don't deny the player's own places ("my cottage", "the field I bought"), the village itself ("this town"), or a place from their past conversations with the player.
+They describe a place only from its description. Asked about a place that does not exist ("the old mill road"), they say they don't know it. A place asked about with its words in another order or with one word more or less ("the square market", "the market") is still found. They don't deny the player's own places ("my cottage", "the meadow behind my cottage?", "the field I bought"), also when the lookup turns the player's "my" into "your", the village itself ("this town"), or a place from their past conversations with the player.
 
 For distances, place a **Lineage Location Actor** in the level for each place:
 - **Category Source**: your world data asset.
