@@ -17,7 +17,7 @@ All functions named here are Blueprint nodes; in the node menu they are under **
 
 | Document | What it is for |
 |---|---|
-| [Tutorial](Tutorial.md) | Builds a living village in your own project, step by step: world data asset, level, NPC, behaviour tree, game mode, spawning, chat window, saving. Start here if you are new to Unreal or to LineageAI. |
+| [Tutorial](Tutorial.md) | Builds a living village in your own project, step by step: world data asset, level, NPC, behaviour tree, game mode, spawning, chat window, saving, with a picture of every Blueprint. Do it once the example runs (§1 and §2, or the readme's Quick start). |
 | [API Reference](ApiReference.md) | Every Blueprint node with its inputs and outputs, every event, struct, enum and setting. |
 | [Example Reference](ExampleReference.md) | Every Blueprint, function, variable and comment of the example content. |
 
@@ -25,27 +25,31 @@ All functions named here are Blueprint nodes; in the node menu they are under **
 
 ## 1. Installation
 
+These steps get the example running. You need a project: any Blueprint or C++ project works (the Tutorial uses **Create project → Games → Third Person → Blueprint**).
+
 1. **Install the plugin.**
    - **From Fab:** in the Epic Games Launcher, open your Fab library and click **Install to Engine** for UE 5.8.
-   - **Into a project:** copy the `LineageAI` folder into `<Project>/Plugins/`. A Blueprint-only project then needs one C++ class before it can be packaged (see *Packaging* below).
+   - **Into a project instead:** copy the `LineageAI` folder into `<Project>/Plugins/`. (A Fab install is in the engine's `Engine/Plugins/Marketplace` folder.) A Blueprint-only project then needs one C++ class before it can be packaged (see *Packaging* below).
 
-   Then enable **LineageAI** in **Edit → Plugins** and restart the editor.
-2. **Download the models** (GGUF files). They are not included in the plugin.
+   Then, in your project, open **Edit → Plugins**, search *LineageAI*, tick it and restart the editor. A plugin is enabled per project. If it worked, **Project Settings** now lists **Plugins → LineageAI Settings**.
+2. **Download the models** (GGUF files). They are not included in the plugin. On each download page, open **Files and versions** and click the download arrow next to exactly the file name below. Don't use the page's *Use this model* button: it suggests other files.
 
    | Model | What for | File | Size | Download page | Licence |
    |---|---|---|---|---|---|
-   | Gemma 4 12B instruct | NPC dialogue | `gemma-4-12b-it-IQ4_XS.gguf` | 6.4 GB | [unsloth/gemma-4-12b-it-GGUF](https://huggingface.co/unsloth/gemma-4-12b-it-GGUF) (Files and versions) | Apache 2.0 |
+   | Gemma 4 12B instruct | NPC dialogue | `gemma-4-12b-it-IQ4_XS.gguf` | 6.4 GB (6,375,734,080 bytes) | [unsloth/gemma-4-12b-it-GGUF](https://huggingface.co/unsloth/gemma-4-12b-it-GGUF) | Apache 2.0 |
    | Gemma 4 E4B instruct QAT (optional) | Light model for weaker machines | `gemma-4-E4B-it-qat-UD-Q4_K_XL.gguf` | 4.2 GB | [unsloth/gemma-4-E4B-it-qat-GGUF](https://huggingface.co/unsloth/gemma-4-E4B-it-qat-GGUF) | Apache 2.0 |
    | EmbeddingGemma 300M | Finding memories by meaning | `embeddinggemma-300M-Q8_0.gguf` | 334 MB | [ggml-org/embeddinggemma-300M-GGUF](https://huggingface.co/ggml-org/embeddinggemma-300M-GGUF) | [Gemma Terms of Use](https://ai.google.dev/gemma/terms) |
 
-   - **Chat model:** the plugin is tested with the 12B IQ4_XS file (about 7 GB of VRAM with an 8192-token context). Only Gemma 4 models work (E2B, E4B, 12B and their fine-tunes): the prompts are made for them. Another model does not load, and **Get Model Error** says why.
+   - **Chat model:** the plugin is tested with the 12B IQ4_XS file. It uses about 7 GB of VRAM with an 8192-token context; with the 1.5 GB the plugin leaves free for your game (*VRAM Safety Margin*), it needs about 8 GB free to run entirely on the GPU. Only Gemma 4 models work (E2B, E4B, 12B and their fine-tunes): the prompts are made for them. Another model does not load, and **Get Model Error** says why.
    - **Light chat model:** for players whose GPU cannot hold the chat model (see *Which model loads* below). Use the QAT file: Google trained it for 4-bit files, and it finds more of the NPCs' memories than the ordinary E4B files, at the same speed.
-3. Put the files in `<Project>/Saved/LineageAI/Models/`. A full path also works if you keep them elsewhere.
-4. Open **Project Settings → Plugins → LineageAI Settings → Model**:
-   - set **Chat Model** to the chat model's file name;
+3. Create the folders `Saved/LineageAI/Models` inside your project folder (next to the `.uproject` file) and put the files there. A full path also works if you keep them elsewhere. A download that stopped early leaves a smaller file: compare its size with the table.
+4. Open **Edit → Project Settings → Plugins → LineageAI Settings → Model**:
+   - set **Chat Model** to the chat model's file name (no path needed);
    - set **Light Chat Model** to the light model's file name, if you use one;
    - **Embedding Model** already defaults to `embeddinggemma-300M-Q8_0.gguf`.
 5. Play the example (§2) to check that everything works.
+
+That is all you need for the example. The rest of §1 is for your own game and for tuning: how the model starts, where it runs, and how it shares the GPU with your game. Read it when you build your own game.
 
 **Licences:** Gemma 4 models are licensed under Apache 2.0. EmbeddingGemma is covered by Google's Gemma Terms of Use and Prohibited Use Policy. §12 says what this means when you ship a game.
 
@@ -102,7 +106,7 @@ Before each reply the model decides whether the line needs a memory lookup, on e
 - 0.3–0.6 s with the light model on the CPU;
 - 1–2.3 s with the 12B on the CPU.
 
-While the player reads a reply and types the next line, the plugin prepares the memory check and the memory lookup beside the conversation. Every reply then starts sooner, and one that needs a memory most: with the 12B on CUDA, after about 0.8 s instead of 1.7 s. On the GPU this preparation takes a fraction of a second. On the CPU it takes about 3–5.5 s with the light model and 9–19 s with the 12B on a Ryzen 5 9600X, and about 13 s with the light model on a Ryzen 5 3600. A line sent before it is done waits for the memory check's part. The lookup's part stops, keeps what it has read, and is finished only if the line needs a lookup. This needs VRAM on top of the **VRAM Safety Margin**: about 2 GB with the 12B and 0.2 GB with the light model. On the CPU it needs the same amount of RAM. When the room is missing, the check and the lookup are read after the line arrives; everything else works the same.
+While the player reads a reply and types the next line, the plugin prepares the memory check and the memory lookup beside the conversation. Every reply then starts sooner, and one that needs a memory most: with the 12B on CUDA, after about 0.8 s instead of 1.7 s. On the GPU this preparation takes a fraction of a second. On the CPU it takes about 3–5.5 s with the light model and 9–19 s with the 12B on a Ryzen 5 9600X, and about 13 s with the light model on a Ryzen 5 3600. A line sent before it is done waits for the memory check's part. The lookup's part stops, keeps what it has read, and is finished only if the line needs a lookup. This needs VRAM on top of the **VRAM Safety Margin**: about 2 GB with the 12B and 0.2 GB with the light model. On the CPU it needs the same amount of RAM. When the room is missing, the check and the lookup are read after the line arrives; everything else works the same. In the editor, which itself uses several GB of VRAM, this is often the case even on a 16 GB card: the log then says `Recall branches: off, … below the … margin`.
 
 ### Which model loads
 With a **Light Chat Model** set, the plugin loads it instead of the **Chat Model** when:
@@ -148,7 +152,7 @@ The plugin comes with a small playable village that uses every part of LineageAI
 ### Playing it
 1. Set the **Chat Model** first (§1).
 2. In the Content Browser, open **Settings** and tick **Show Plugin Content**.
-3. Open **Plugins → LineageAI Content → Example → Maps → L_LineageExample** and press **Play**.
+3. Open **Plugins → LineageAI → Example → Maps → L_LineageExample** and press **Play**.
 
 The model loads in the background while the start screen offers:
 - **Continue:** load the saved village (disabled before the first save);
@@ -299,7 +303,7 @@ After each world creation and time skip, the Output Log shows how long it took, 
 
 To pick villagers to spawn, **Get Random Alive Character IDs** (Database subsystem) takes a count and an optional **Min Age** (e.g. 18 to leave out children).
 
-**World Seed** (Simulation Defaults → Advanced): with the same seed and settings, the same village is generated and the same days play out. 0 picks a new random seed for every new game. The seed in use is stored in the save.
+**World Seed** (in Simulation Defaults): with the same seed and settings, the same village is generated and the same days play out. 0 picks a new random seed for every new game. The seed in use is stored in the save.
 
 **Population Carrying Capacity** is a soft limit:
 - **How it works:** above it, each married woman's yearly birth chance is divided by population ÷ capacity. With twice as many people as the capacity, half as many children are born.
@@ -523,11 +527,11 @@ The result goes into the blackboard:
 - **Failed moves:** a move that fails within 1 m outside the place's Arrival Radius still counts as arrived. One that ends farther away logs `did not reach`, and the NPC decides again.
 
 **How many NPCs:** every NPC in the level asks the model where to go next, about every 3–4 minutes with the example's Goals settings.
-- **The model's share:** with 32 NPCs, the light model on a Radeon RX 5700 XT spent 30–50 % of its time on these choices, which leaves room for about two to three times as many.
+- **The model's share:** with the example's 12 NPCs, the light model on a Radeon RX 5700 XT spent 30–50 % of its time on these choices, which leaves room for about two to three times as many (25 to 35 NPCs on such a card).
 - **Beyond that:** more choices wait past the 10-second deadline and come from your data alone, so NPCs still go somewhere sensible.
 - **Conversations:** they don't get slower. The player's line stops a running choice at once.
 - **Actors:** each NPC in the level also costs frame time for its movement and animation, like any character.
-- **The rest of the population** lives on in the simulation without an actor. The example's spawner puts 32 in the level (**Initial Population Size**) and allows up to 150 (**Max Population Size**, for the database browser's Spawn button).
+- **The rest of the population** lives on in the simulation without an actor. The example map's spawner puts 12 in the level (**Initial Population Size**; the spawner Blueprint's default is 32) and allows up to 150 (**Max Population Size**, for the database browser's Spawn button).
 
 Tune both tasks in the world data asset's **Goals** section; turn off **Use LLM** to let NPCs choose from your data alone. Your behaviour tree decides what an NPC in a conversation does; the component's **Is in Conversation** tells you.
 
@@ -590,7 +594,7 @@ Every node is in the node menu under **LineageAI**, grouped as below. Nodes unde
 ## 12. Shipping a game with LineageAI
 
 **Model files:** your game must bring the GGUF files along.
-- **Size:** about 7 GB for the 12B, 5 GB for the light model, and 334 MB for EmbeddingGemma.
+- **Size:** 6.4 GB for the 12B, 4.2 GB for the light model, and 334 MB for EmbeddingGemma.
 - **How to deliver them:** your installer can place them in the game's `Saved/LineageAI/Models/`, or you can set full paths in the settings. You can also download them on the first start.
 - **Plan for the size:** in your store page's system requirements and in your patches.
 
@@ -632,7 +636,7 @@ This is not legal advice; read the licences for your case.
 | NPCs never answer | Was **Start Backend** called, and is **Get Model State** Ready? **Get Model Error** says why the model failed to load. The Output Log shows `[LLM Runtime]` lines with the model file, backend and VRAM. `LineageAI.LLM.Status` prints the current state. |
 | NPCs slide without a walking animation | Tick **Use Acceleration for Paths** in the NPC's Character Movement (search the Details panel for it). Animation Blueprints like the template's play the walk only while the character accelerates; AI movement without this option sets the speed directly. The example's NPC has it ticked. |
 | The example map is not in the Content Browser | Tick **Show Plugin Content** in the Content Browser's **Settings**. |
-| The first start after installing takes up to a minute | Antivirus software (for example Microsoft Defender) checks the plugin's DLLs the first time they load. The log then says `Loading the llama.cpp libraries took … s`. It happens once per new copy of the files: after installing or updating the plugin, and on a player's first start of your game. Later starts take a few seconds. For a shipped game, code-sign your binaries, including the DLLs in `Plugins/LineageAI/Source/ThirdParty/LlamaCpp/Bin`. Signing does not always remove the check, but it helps. On an NVIDIA RTX 50 card, the first reply after installing or updating also waits about 20 s while the graphics driver prepares the model's GPU code; the driver keeps it, so later starts are fast. Call **Start Backend** early (for example when the main menu opens), so the wait overlaps with the menu. |
+| The first start after installing takes up to a minute | Antivirus software (for example Microsoft Defender) checks the plugin's DLLs the first time they load. The log then says `Loading the llama.cpp libraries took … s`. It happens once per new copy of the files: after installing or updating the plugin, and on a player's first start of your game. Later starts take a few seconds. For a shipped game, code-sign your binaries, including the DLLs in `Plugins/LineageAI/Source/ThirdParty/LlamaCpp/Bin`. Signing does not always remove the check, but it helps. On an NVIDIA RTX 50 card, the first reply after installing or updating can wait about 20 s while the graphics driver prepares the model's GPU code; the driver keeps it, so later starts are fast. Call **Start Backend** early (for example when the main menu opens), so the wait overlaps with the menu. |
 | Windows Firewall asks for network access when the game starts | The request comes from Unreal Engine, not from LineageAI: every Development build listens for the Unreal Insights profiler on a network port. Click **Cancel**; everything works the same. Shipping builds don't do it, and LineageAI does not use the network. |
 | Packaging fails with "does not look like uproject file but no targets have been found" | The project is Blueprint-only and the plugin is in its `Plugins` folder, where Unreal counts it as on by default and does not build it into the game. Add one C++ class (**Tools → New C++ Class**, any parent, e.g. None) and package again; or install the plugin to the engine through the Epic Games Launcher and enable it in **Edit → Plugins**. |
 | Loading reports "The world in '…' was never finished" | The game was closed while that world was being created (§4). The unfinished save was deleted; start a new world. |
@@ -642,6 +646,9 @@ This is not legal advice; read the licences for your case.
 | Out of VRAM | Lower **Context Size** (6144), use a smaller quantization, or set **GPU Layer Count** to a number below the model's layer count. |
 | The game lags heavily once the AI model is ready | Video memory is full: Task Manager → Performance → GPU shows *Dedicated GPU memory* near its limit. The model, the editor, the running game and other programs share it; when it is full, Windows moves graphics data to normal memory, and the game and the replies slow down. Close other programs that use the GPU, set **Chat Model** to the light model (E4B) while you work in the editor, or raise **VRAM Safety Margin** (for example to 3072 MB): Auto then keeps some layers on the CPU, so replies are slower but the game runs smoothly. |
 | The game stutters while NPCs choose where to go or a conversation is summarised | The log lines `[LLM] Job#… Low_Goal` (choices) and `Medium_Summary` (summaries) end with the frames while they ran: many over 33 ms confirm it. Lower `LineageAI.LLM.BackgroundGpuShare` (for example to 10), so this work takes less of the GPU's time. That helps on a fast card; on a slower one the job lines show `pause=` of about 50 ms per piece, the longest pause, and lowering the share changes little. There a smaller `LineageAI.LLM.BackgroundPiece` (16 by default, for example 8) shortens each piece. If **Get Model Placement** says Hybrid, free VRAM so the whole model fits: lower graphics settings, close other programs that use the GPU, or set a **Light Chat Model** (about 3.5 GB of VRAM on top of the **VRAM Safety Margin**). |
+| The game stutters briefly while an NPC replies | Expected: a reply runs at full speed on the GPU your game also uses, for a second or two (§1 *The model and the game's frames*); the log's `High_Chat` lines show the frames. It is stronger in the editor than in a packaged game. A GPU-heavy game can use the light model, or let players run the model on the CPU (§1 *Games with heavy graphics*). |
+| Yellow llama.cpp warnings when the model loads: `control-looking token … probably a bug in the model`, `'</s>' is a normal token here` | Normal for Gemma 4 files; nothing is wrong with the download. |
+| `OnWorldBeginPlay: no ULineageAIWorldDataAsset bound yet …` at every Play | Normal: the world data asset is bound a moment later, when the world is created or loaded. |
 | Slow replies in Hybrid or Cpu placement | Call **Prepare Conversation** when the chat opens. Close other programs that use VRAM, so more layers fit on the GPU. For CPU-only players, set a **Light Chat Model**. |
 | NPCs answer in English although the player writes another language | The prompts are in English, so NPCs mostly answer in English. Support for other dialogue languages is planned after 1.0. |
 | An NPC invents facts | Check that the fact is really in a description, memory or knowledge entry. `LineageAI.Memory.LogRecall 1` logs what the NPC looked up for each line, and `LineageAI.LLM.LogPrompts 1` logs the full prompts. |

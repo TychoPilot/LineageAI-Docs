@@ -35,14 +35,19 @@ The dialogue runs on a local language model through **llama.cpp**, embedded in t
 
 ## Quick start
 
-1. **Install** LineageAI from Fab to the engine (Epic Games Launcher → Fab library → Install to Engine), enable it in **Edit → Plugins** and restart the editor.
-2. **Download the models** and put them in `<Project>/Saved/LineageAI/Models/`:
-   - `gemma-4-12b-it-IQ4_XS.gguf` from [unsloth/gemma-4-12b-it-GGUF](https://huggingface.co/unsloth/gemma-4-12b-it-GGUF) (dialogue, 6.4 GB);
+Start here: these steps get the example running in about 25 minutes, plus the model download. Then the Tutorial builds your own village.
+
+1. **Create or open a project.** The example runs in any project; the Tutorial uses **Create project → Games → Third Person → Blueprint**.
+2. **Install** LineageAI from Fab to the engine (Epic Games Launcher → Fab library → **Install to Engine**). In your project, open **Edit → Plugins**, search *LineageAI*, tick it and restart the editor.
+3. **Download the models.** On each page, open **Files and versions** and click the download arrow next to exactly this file name (not the page's *Use this model* button, which suggests other files):
+   - `gemma-4-12b-it-IQ4_XS.gguf` from [unsloth/gemma-4-12b-it-GGUF](https://huggingface.co/unsloth/gemma-4-12b-it-GGUF) (dialogue, 6.4 GB: 6,375,734,080 bytes);
    - `embeddinggemma-300M-Q8_0.gguf` from [ggml-org/embeddinggemma-300M-GGUF](https://huggingface.co/ggml-org/embeddinggemma-300M-GGUF) (finding memories, 334 MB);
-   - optional, for weaker machines: `gemma-4-E4B-it-qat-UD-Q4_K_XL.gguf` from [unsloth/gemma-4-E4B-it-qat-GGUF](https://huggingface.co/unsloth/gemma-4-E4B-it-qat-GGUF).
-3. **Set the model:** in **Project Settings → Plugins → LineageAI Settings → Model**, set **Chat Model** to `gemma-4-12b-it-IQ4_XS.gguf`.
-4. **Play the example:** in the Content Browser, tick **Settings → Show Plugin Content**. Then open **LineageAI Content → Example → Maps → L_LineageExample** and press Play. Create a village, walk up to someone and press **E** to talk.
-5. **Build your own world:** the [Tutorial](Tutorial.md) builds a living village in your own project, step by step:
+   - optional, for weaker machines: `gemma-4-E4B-it-qat-UD-Q4_K_XL.gguf` from [unsloth/gemma-4-E4B-it-qat-GGUF](https://huggingface.co/unsloth/gemma-4-E4B-it-qat-GGUF) (4.2 GB).
+
+   Create the folders `Saved/LineageAI/Models` inside your project folder (next to the `.uproject` file) and put the files there. A download that stopped early leaves a smaller file: compare the size.
+4. **Set the model:** in **Edit → Project Settings → Plugins → LineageAI Settings → Model**, set **Chat Model** to `gemma-4-12b-it-IQ4_XS.gguf` (the file name; no path needed).
+5. **Play the example:** in the Content Browser, click **Settings** (the gear at the top right) and tick **Show Plugin Content**. Then open **Plugins → LineageAI → Example → Maps → L_LineageExample** and press **Play**. Choose **New world → Village → Create world**, walk up to someone and press **E** to talk.
+6. **Build your own world:** the [Tutorial](Tutorial.md) builds a living village in your own project, step by step:
    - a **LineageAI World Data Asset** with your places and name and trait tables;
    - **Lineage Location Actors** in your level;
    - NPCs with a **LineageAI Character Component** and a behaviour tree;
@@ -53,7 +58,7 @@ The dialogue runs on a local language model through **llama.cpp**, embedded in t
 
 | Document | What it is for |
 |---|---|
-| [Tutorial](Tutorial.md) | Step by step from an empty level to NPCs who walk, talk and remember. Start here. |
+| [Tutorial](Tutorial.md) | Step by step from an empty level to NPCs who walk, talk and remember, with a picture of every Blueprint. Do it after the Quick start. |
 | [User Guide](UserGuide.md) | How each system works: installation, the example, the world data asset, saves, conversations, memories and secrets, places, the calendar, daily life, shipping, troubleshooting. |
 | [API Reference](ApiReference.md) | Every Blueprint node with its inputs and outputs; every event, struct, enum and setting. |
 | [Example Reference](ExampleReference.md) | Every Blueprint, function, variable and comment of the example. |

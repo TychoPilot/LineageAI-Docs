@@ -1,6 +1,6 @@
 # LineageAI Example Reference
 
-Every Blueprint of the example (*Plugins → LineageAI Content → Example*): what it is for, its settings, components, functions and events, and the comments in its graphs, which explain each step. The same descriptions appear as tooltips in the editor.
+Every Blueprint of the example (*Plugins → LineageAI → Example*): what it is for, its settings, components, functions and events, and the comments in its graphs, which explain each step. The same descriptions appear as tooltips in the editor.
 
 - **Comment colours in the graphs:** blue = the part uses LineageAI nodes (the comment names them); white = the example's own logic; orange = a hook for your own logic.
 - **How the parts work together** and how to build them yourself: the [Tutorial](Tutorial.md). The plugin's nodes: the [API Reference](ApiReference.md).
