@@ -86,6 +86,8 @@ Questions and bug reports: open an issue at https://github.com/TychoPilot/Lineag
 
 ## Licenses
 
+LineageAI and its documentation are © 2026 Alan Osman, all rights reserved; the example's mannequin characters and animations are Epic Games content. You get the plugin through Fab, under the Fab End User License Agreement.
+
 The plugin includes:
 - llama.cpp and ggml, v1.1.0 (MIT);
 - SQLite (public domain);
