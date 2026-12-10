@@ -39,8 +39,8 @@ The dialogue runs on a local language model through **llama.cpp**, embedded in t
 
 Start here: these steps get the example running in about 25 minutes, plus the model download. Then the Tutorial builds your own village.
 
-1. **Create or open a project.** The example runs in any project; the Tutorial uses **Create project → Games → Third Person → Blueprint**.
-2. **Install** LineageAI from [Fab](https://www.fab.com/listings/1d0252ad-80b2-44d9-96cd-fddc7c53bea5) to the engine (Epic Games Launcher → Fab library → **Install to Engine**). In your project, open **Edit → Plugins**, search *LineageAI*, tick it and restart the editor.
+1. **Create or open a project.** Blueprint and C++ projects both work; the Tutorial uses **Create project → Games → Third Person → Blueprint**.
+2. **Install** LineageAI from [Fab](https://www.fab.com/listings/1d0252ad-80b2-44d9-96cd-fddc7c53bea5) into your project (Epic Games Launcher → Fab library → **Install Plugin** → choose the project → **Install**), then open the project. **Edit → Plugins** shows LineageAI ticked.
 3. **Download the models.** On each page, open **Files and versions** and click the download arrow next to exactly this file name (not the page's *Use this model* button, which suggests other files):
    - `gemma-4-12b-it-IQ4_XS.gguf` from [unsloth/gemma-4-12b-it-GGUF](https://huggingface.co/unsloth/gemma-4-12b-it-GGUF) (dialogue, 6.4 GB: 6,375,734,080 bytes);
    - `embeddinggemma-300M-Q8_0.gguf` from [ggml-org/embeddinggemma-300M-GGUF](https://huggingface.co/ggml-org/embeddinggemma-300M-GGUF) (finding memories, 334 MB);

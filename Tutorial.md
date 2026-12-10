@@ -81,7 +81,7 @@ Event BeginPlay
 ## 1. Project, plugin and models
 
 1. **Create a project.** In the Unreal Project Browser click **Create project**, choose **Games → Third Person**, **Blueprint**, and a name, for example `MyVillage`. The template gives you a player character with a camera, movement and Enhanced Input.
-2. **Install and enable LineageAI** (User Guide §1, *Installation*): install it from Fab to the engine (Epic Games Launcher → Fab library → **Install to Engine**). Then, in your project, **Edit → Plugins**, search *LineageAI*, tick it, restart the editor.
+2. **Install and enable LineageAI** (User Guide §1, *Installation*): in the Epic Games Launcher, open the Fab library, click **Install Plugin** next to LineageAI, choose `MyVillage` and click **Install**. Then open the project; **Edit → Plugins** shows LineageAI ticked.
 3. **Download the models** (User Guide §1, the table of models). You need at least the chat model and EmbeddingGemma.
    - On each model's Hugging Face page, open **Files and versions** and click the download arrow next to exactly the file name in the table. Don't use the page's *Use this model* button: it suggests other files.
    - Create the folders `Saved/LineageAI/Models` inside your project folder (next to the `.uproject` file) and put the files there.

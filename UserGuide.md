@@ -28,10 +28,10 @@ All functions named here are Blueprint nodes; in the node menu they are under **
 These steps get the example running. You need a project: any Blueprint or C++ project works (the Tutorial uses **Create project → Games → Third Person → Blueprint**).
 
 1. **Install the plugin.**
-   - **From Fab:** in the Epic Games Launcher, open your Fab library and click **Install to Engine** for UE 5.8.
-   - **Into a project instead:** copy the `LineageAI` folder into `<Project>/Plugins/`. (A Fab install is in the engine's `Engine/Plugins/Marketplace` folder.) A Blueprint-only project then needs one C++ class before it can be packaged (see *Packaging* below).
+   - **From Fab:** in the Epic Games Launcher, open your Fab library, click **Install Plugin** next to LineageAI, choose your UE 5.8 project and click **Install**. The launcher copies the plugin into the project's `Plugins` folder, under a generated folder name such as `LineageA2be5cb9924a1V1`, and it is enabled there.
+   - **By hand:** copy the `LineageAI` folder into `<Project>/Plugins/`.
 
-   Then, in your project, open **Edit → Plugins**, search *LineageAI*, tick it and restart the editor. A plugin is enabled per project. If it worked, **Project Settings** now lists **Plugins → LineageAI Settings**.
+   Then open the project, or restart the editor if it was open. If it worked, **Edit → Plugins** shows LineageAI ticked and **Project Settings** lists **Plugins → LineageAI Settings**.
 2. **Download the models** (GGUF files). They are not included in the plugin. On each download page, open **Files and versions** and click the download arrow next to exactly the file name below. Don't use the page's *Use this model* button: it suggests other files.
 
    | Model | What for | File | Size | Download page | Licence |
@@ -40,7 +40,9 @@ These steps get the example running. You need a project: any Blueprint or C++ pr
    | Gemma 4 E4B instruct QAT (optional) | Light model for weaker machines | `gemma-4-E4B-it-qat-UD-Q4_K_XL.gguf` | 4.2 GB | [unsloth/gemma-4-E4B-it-qat-GGUF](https://huggingface.co/unsloth/gemma-4-E4B-it-qat-GGUF) | Apache 2.0 |
    | EmbeddingGemma 300M | Finding memories by meaning | `embeddinggemma-300M-Q8_0.gguf` | 334 MB | [ggml-org/embeddinggemma-300M-GGUF](https://huggingface.co/ggml-org/embeddinggemma-300M-GGUF) | [Gemma Terms of Use](https://ai.google.dev/gemma/terms) |
 
-   - **Chat model:** the plugin is tested with the 12B IQ4_XS file. It uses about 7 GB of VRAM with an 8192-token context; with the 1.5 GB the plugin leaves free for your game (*VRAM Safety Margin*), it needs about 8 GB free to run entirely on the GPU. Only Gemma 4 models work (E2B, E4B, 12B and their fine-tunes): the prompts are made for them. Another model does not load, and **Get Model Error** says why.
+   - **Chat model:** the plugin is tested with the 12B IQ4_XS file. It uses about 7 GB of VRAM with an 8192-token context; with the 1.5 GB the plugin leaves free for your game (*VRAM Safety Margin*), it needs about 8 GB free to run entirely on the GPU.
+     - **In the editor of a new project:** a new UE 5.8 project (DirectX 12, Lumen, virtual shadow maps) takes about 6 GB of VRAM for the editor itself. On a 12 GB card the 12B then runs partly on the CPU. Measured on an RTX 5070 Ti Laptop GPU: 24 of 49 layers on the GPU, about 11 tokens/s and 2–3 s per reply, instead of about 30–50 tokens/s with all layers on the GPU. The log says `Auto-fit: … MiB free < … MiB needed`. With a **Light Chat Model** set, the plugin loads that model instead; it needs less VRAM and replies faster. Cards with 16 GB or more keep the 12B on the GPU.
+   - **Supported models:** only Gemma 4 models work (E2B, E4B, 12B and their fine-tunes): the prompts are made for them. Another model does not load, and **Get Model Error** says why.
    - **Light chat model:** for players whose GPU cannot hold the chat model (see *Which model loads* below). Use the QAT file: Google trained it for 4-bit files, and it finds more of the NPCs' memories than the ordinary E4B files, at the same speed.
 3. Create the folders `Saved/LineageAI/Models` inside your project folder (next to the `.uproject` file) and put the files there. A full path also works if you keep them elsewhere. A download that stopped early leaves a smaller file: compare its size with the table.
 4. Open **Edit → Project Settings → Plugins → LineageAI Settings → Model**:
@@ -55,7 +57,7 @@ That is all you need for the example. The rest of §1 is for your own game and f
 
 **Packaging:**
 - **Visual Studio:** the plugin contains C++ code, so packaging builds it into your game, even in a Blueprint-only project. Unreal creates the build files itself; you need Visual Studio 2022 with the "Game development with C++" workload.
-- **Project-folder installs:** if the plugin sits in a Blueprint-only project's `Plugins` folder instead of the engine (where Fab installs it), add one C++ class to the project first (see *Troubleshooting*).
+- **Blueprint-only projects:** usually nothing to do. When a project enables a plugin that needs C++, Unreal packages it as a C++ project and builds LineageAI with it; the UE 5.8 Third Person template does this (tested with a Fab install). If packaging fails with "does not look like uproject file but no targets have been found", add one C++ class (see *Troubleshooting*).
 
 ### Starting the model
 Call **Start Backend** on the LLM subsystem, for example in your Game Instance or in your game mode's BeginPlay.
@@ -118,7 +120,7 @@ The light model's own fit then decides its placement. If the light model's file 
 
 | Player's machine | Chat Model 12B IQ4_XS, Light Chat Model E4B QAT | Light Chat Model empty |
 |---|---|---|
-| GPU with 12 GB VRAM or more | 12B, Gpu | 12B, Gpu |
+| GPU with 12 GB VRAM or more | 12B, Gpu | 12B, Gpu (Hybrid on 12 GB while the game or editor uses about 6 GB, see §1 *Installation*) |
 | GPU with 8 GB VRAM | E4B, Gpu (Hybrid if the game itself uses a lot of VRAM): about 1 s per reply | 12B, Hybrid: about 8 s per reply; needs 32 GB RAM |
 | No usable GPU, or only an integrated one | E4B, Cpu: about 4–5 s per reply (Ryzen 5 9600X), 7 s (Ryzen 5 3600) | 12B, Cpu: about 9–14 s per reply (Ryzen 5 9600X), 36 s (Ryzen 5 3600) |
 
@@ -640,7 +642,7 @@ This is not legal advice; read the licences for your case.
 | The first start after installing takes up to a minute | Antivirus software (for example Microsoft Defender) checks the plugin's DLLs the first time they load. The log then says `Loading the llama.cpp libraries took … s`. It happens once per new copy of the files: after installing or updating the plugin, and on a player's first start of your game. Later starts take a few seconds. For a shipped game, code-sign your binaries, including the DLLs in `Plugins/LineageAI/Source/ThirdParty/LlamaCpp/Bin`. Signing does not always remove the check, but it helps. Call **Start Backend** early (for example when the main menu opens), so the wait overlaps with the menu. |
 | The first start on an NVIDIA RTX 50, RTX 20 or GTX 16 card takes a minute or more, and the loading screen seems stuck | The plugin's CUDA library contains ready-made GPU code for RTX 30 and RTX 40 cards. For other NVIDIA cards, the graphics driver translates it on first use: while the model loads and during the first replies. This takes from about 20 s to over a minute, and longer on a laptop running on battery. Don't stop the game; it is still working. The driver keeps the result, so later starts are fast, until the next graphics driver update, which repeats the wait once. RTX 30 and RTX 40 cards, AMD and Intel cards (Vulkan) and the CPU don't have this wait. Call **Start Backend** early, so the wait overlaps with the menu. |
 | Windows Firewall asks for network access when the game starts | The request comes from Unreal Engine, not from LineageAI: every Development build listens for the Unreal Insights profiler on a network port. Click **Cancel**; everything works the same. Shipping builds don't do it, and LineageAI does not use the network. |
-| Packaging fails with "does not look like uproject file but no targets have been found" | The project is Blueprint-only and the plugin is in its `Plugins` folder, where Unreal counts it as on by default and does not build it into the game. Add one C++ class (**Tools → New C++ Class**, any parent, e.g. None) and package again; or install the plugin to the engine through the Epic Games Launcher and enable it in **Edit → Plugins**. |
+| Packaging fails with "does not look like uproject file but no targets have been found" | The project is Blueprint-only and the plugin is in its `Plugins` folder, where Unreal counts it as on by default and does not build it into the game. Add one C++ class (**Tools → New C++ Class**, any parent, e.g. None) and package again. |
 | Loading reports "The world in '…' was never finished" | The game was closed while that world was being created (§4). The unfinished save was deleted; start a new world. |
 | A player's AI or model setting is gone after a restart | Call **Save Settings** after the **Set …** nodes. It stores the choice only in a packaged game (in `GameUserSettings.ini`), not in the editor (§1). |
 | The packaged example starts with an empty level | Add `L_LineageExample` to the maps to cook, or make it the Game Default Map (§2). |
